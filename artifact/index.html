@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>探検部 ベースキャンプ</title>
+<meta name="claude:search" content="探検部のためのサークル専用アプリ。山行・洞窟などの活動計画を作り、参加者・部の装備・個人装備・緊急連絡体制などの項目を自由に追加できる。部の装備を写真つきで登録し、数量・保管場所・所有者・貸出状況・点検記録を管理する。2ちゃんねる風のスレッド型掲示板で誰でもスレを立てて書き込める。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14110f);--ink:light-dark(#1b1714,#f1ece6);--mut:light-dark(#6b625b,#a89e95);--pan:light-dark(#f3f0ec,#1f1a17);--line:light-dark(#e2ddd7,#352d28);--hd:light-dark(#231d19,#0c0a09);--acc:#1f8a4c;--acc2:#4cc27f;--acci:light-dark(#17693a,#6fd69a);--blu:light-dark(#1f5fbf,#7aa9f0);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.2;margin:0}
+a{color:var(--blu)}
+pre,.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--hd);color:#f6efe8;position:relative;overflow:hidden}
+header svg{position:absolute;inset:0;width:100%;height:100%}
+.hin{position:relative;max-width:1240px;margin:auto;padding:28px 16px 18px;display:flex;gap:12px 24px;align-items:end;flex-wrap:wrap}
+header h1{font:400 clamp(30px,6vw,46px)/1.05 "Dela Gothic One",sans-serif;letter-spacing:.02em}
+header h1 b{color:var(--acc2);font-weight:400}
+header p{margin:0;color:#cfc4ba;font-size:14px}
+nav{position:sticky;top:0;z-index:20;background:var(--hd);border-bottom:3px solid var(--acc)}
+nav div{max-width:1240px;margin:auto;padding:0 8px;display:flex;overflow-x:auto}
+nav a{flex:none;color:#e9e0d8;text-decoration:none;font-weight:700;padding:12px 16px;min-height:48px;display:flex;align-items:center;gap:8px;border-radius:10px 10px 0 0}
+nav a[aria-current]{background:var(--acc);color:#fff}
+nav a small{font-size:13px;opacity:.75}
+main{max-width:1240px;margin:auto;padding:20px 16px 80px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+.bar h2{font-size:clamp(24px,4vw,32px);margin-right:auto}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.bad{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+textarea{min-height:110px;resize:vertical;line-height:1.6}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+input[type=file]{border-style:dashed}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--mut)}
+label.f>*{font-weight:400;color:var(--ink)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+.fg{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.card{display:block;background:var(--pan);border-radius:14px;padding:16px;color:var(--ink);text-decoration:none;border:1px solid transparent}
+a.card:hover{border-color:var(--acc)}
+.card h3{font-size:19px;margin:6px 0}
+.meta{color:var(--mut);font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.chip.o{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.b{border-color:var(--blu);color:var(--blu)}
+.chip.x{color:var(--mut);text-decoration:line-through}
+.warn{background:#c62828;color:#fff;border-radius:14px;padding:14px 18px;margin:0 0 16px;font-weight:700}
+.warn a{color:#fff}
+.note{color:var(--mut);font-size:14px}
+.empty{background:var(--pan);border-radius:14px;padding:28px 18px;text-align:center;color:var(--mut)}
+.home{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.home h2{font-size:22px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.home h2 a{font-size:14px;font-weight:700}
+.list{display:grid;gap:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.split{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+@media(max-width:880px){.split{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--pan);border-radius:14px;padding:16px 18px;margin:0 0 16px}
+.box h3{font-size:18px;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.box.safe{border:2px solid var(--acc)}
+.sec{border-top:1px solid var(--line);padding:18px 0}
+.sec h3{font-size:20px;margin:0 0 8px;padding-left:10px;border-left:5px solid var(--acc)}
+.pw{white-space:pre-wrap;overflow-wrap:anywhere}
+.sec img,.pimg{max-width:100%;border-radius:10px;margin-top:10px;display:block}
+ul.plain{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ul.plain li{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.ck{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.ck input:checked+span{text-decoration:line-through;color:var(--mut)}
+.title{font-size:clamp(26px,4.5vw,40px);margin:8px 0}
+.dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 12px;margin:0}
+.dl dt{color:var(--mut);font-size:14px;padding-top:2px}.dl dd{margin:0;overflow-wrap:anywhere}
+.thumb{aspect-ratio:4/3;border-radius:10px;background:var(--bg);margin:-4px -4px 10px;overflow:hidden;display:grid;place-items:center;color:var(--mut)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:14px}
+.gal img{flex:none;width:100%;max-height:440px;object-fit:contain;background:var(--pan);scroll-snap-align:start;border-radius:14px}
+.ph{display:flex;gap:10px;flex-wrap:wrap}
+.ph figure{margin:0;position:relative;width:120px}
+.ph img{width:120px;height:90px;object-fit:cover;border-radius:8px;display:block}
+.ed{display:grid;gap:18px;max-width:900px}
+.ed fieldset{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0;display:grid;gap:10px}
+.ed legend{font-weight:900;padding:0 6px;font-size:17px}
+.er{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;align-items:center}
+.er.g{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 80px 44px}
+.er.one{grid-template-columns:minmax(0,1fr) 44px}
+@media(max-width:600px){.er.g{grid-template-columns:minmax(0,1fr) 80px 44px}.er.g .gs{grid-column:1/-1}}
+.esec{background:var(--pan);border-radius:12px;padding:12px;display:grid;gap:8px}
+.x{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:18px}
+.sticky{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;z-index:5}
+/* board */
+.th{display:grid;grid-template-columns:2.5em minmax(0,1fr) auto;gap:4px 10px;padding:12px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);align-items:baseline}
+.th:hover{background:var(--pan)}
+.th b{color:var(--blu)}
+.th .n{color:var(--mut);font-size:14px;text-align:right}
+.th .t{font-weight:700;overflow-wrap:anywhere}
+.th .d{grid-column:2/-1;color:var(--mut);font-size:13px}
+.posts{display:grid;gap:4px;margin:0 0 20px}
+.post{padding:10px 4px 14px;border-radius:8px;scroll-margin-top:70px}
+.post.hl{background:var(--pan);outline:2px solid var(--acc)}
+.ph2{font-size:14px;color:var(--mut);display:flex;gap:4px 12px;flex-wrap:wrap}
+.ph2 b{color:var(--ink)}.ph2 .nm{color:var(--blu);font-weight:700}
+.post .pw{margin:6px 0 0 12px}
+.anc{color:var(--blu);cursor:pointer;text-decoration:underline}
+.abon{color:var(--mut)}
+.form{background:var(--pan);border-radius:14px;padding:16px;display:grid;gap:10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:700;z-index:50;max-width:90vw}
+#modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:60;padding:16px}
+#modal .mb{background:var(--bg);border-radius:16px;padding:20px;max-width:520px;width:100%;display:grid;gap:14px}
+[hidden]{display:none!important}
+body.ro .w{display:none!important}
+@media(prefers-reduced-motion:no-preference){.post.hl{transition:background .3s}}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 1200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1.5">
+<path d="M760 120c40-70 150-90 230-60s120 90 70 130-180 40-250 20-90-40-50-90z"/>
+<path d="M800 120c30-45 110-60 170-40s85 60 50 85-130 25-180 12-65-27-40-57z"/>
+<path d="M840 118c20-25 70-35 110-22s55 35 30 50-85 15-115 6-40-16-25-34z"/>
+<path d="M880 116c10-12 35-16 55-10s27 17 15 24-42 7-57 3-20-8-13-17z" stroke="#4cc27f" stroke-opacity=".7"/>
+<path d="M700 130c30-110 230-150 360-100s170 140 90 190"/>
+<path d="M640 140c20-150 300-210 470-150s230 180 120 240"/>
+<path d="M-20 160c120-60 260-30 360-70s180-80 260-20"/>
+<path d="M-20 190c140-50 280-20 390-60s200-70 300 0"/>
+<path d="M60 40c60-30 140-10 160 20s-40 50-100 40-100-40-60-60z"/>
+<path d="M90 45c35-15 80-5 90 12s-25 28-58 22-55-22-32-34z"/>
+</svg>
+<div class="hin"><h1>探検部 <b>ベースキャンプ</b></h1><p>活動計画・装備管理・掲示板</p></div>
+</header>
+<nav><div id="tabs">
+<a href="#home" data-t="home">ホーム</a>
+<a href="#plans" data-t="plans">活動計画 <small id="c-plans"></small></a>
+<a href="#gear" data-t="gear">装備 <small id="c-gear"></small></a>
+<a href="#board" data-t="board">掲示板 <small id="c-board"></small></a>
+</div></nav>
+<main id="app"><p class="note">読み込み中…</p></main>
+<div id="toast" hidden></div>
+<div id="modal" hidden><div class="mb"><div id="m-body"></div><div class="row" style="justify-content:flex-end"><button class="btn" id="m-no">キャンセル</button><button class="btn pri" id="m-yes">OK</button></div></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const blob=id=>'/_blob/'+encodeURIComponent(String(id));
+const pad=n=>String(n).padStart(2,'0');
+const W='日月火水木金土';
+const TYPES=['登山','沢登り','洞窟','雪山','クライミング','カヌー・川','その他'];
+const PST=['計画中','確定','実施中','完了','中止'];
+const GCAT=['ロープ・登攀具','洞窟装備','テント・幕営','炊事','照明','救急・安全','計測・ナビ','その他'];
+const GST=['使用可','貸出中','要点検','修理中','廃棄'];
+const TPL={
+ '行程表':'1日目：\n2日目：\n予備日：',
+ '地図・ルート':'ルート概要：\nコースタイム：\n危険箇所：\n（地図の写真やスクリーンショットを下で添付できます）',
+ 'リスクと対策':'想定されるリスク：\n対策：\n撤退基準（天候・時刻・体調）：',
+ '緊急連絡体制':'留守本部（氏名）：\n留守本部の連絡先：\n定時連絡の時刻：\n下山連絡の期限を過ぎた場合の対応：\n登山届・入洞届の提出先：\n最寄りの警察署・病院：\n緊急通報：警察 110 ／ 消防・救急 119',
+ 'エスケープルート':'',
+ '食料計画':'朝：\n昼：\n夕：\n非常食：',
+ '会計':'交通費：\n宿泊・入山料：\n食費：\n一人あたり：'
+};
+const BASE=['ヘッドランプ・予備電池','雨具（上下）','防寒着','地図・コンパス','行動食・非常食','水（1L以上）','救急セット・常備薬','健康保険証（コピー）','携帯電話・モバイルバッテリー','ゴミ袋'];
+const EXTRA={'洞窟':['ヘルメット','予備ライト（計2灯以上）','つなぎ','長靴','軍手・ゴム手袋','着替え一式'],'沢登り':['沢靴','ハーネス','ヘルメット','着替え（防水袋入り）'],'雪山':['冬靴','アイゼン','ピッケル','ゴーグル','オーバーグローブ'],'登山':['登山靴','ザックカバー'],'クライミング':['ハーネス','クライミングシューズ','ヘルメット','チョーク'],'カヌー・川':['ライフジャケット','濡れてもよい服','着替え']};
+
+let db=null,assets=null,user=null,me={id:null,name:''},canWrite=null,isAdmin=false;
+const S={plans:[],gear:[],threads:[],posts:[],loaded:{},slow:false,err:null};
+let cur={v:'home'},ed=null,edKind=null,edId=null,postsUnsub=null,postsFor=null,pending=null;
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+/* ---------- utils ---------- */
+function fdt(s,yr){if(!s)return'';const d=new Date(s);if(isNaN(d))return esc(s);const y=d.getFullYear()!==new Date().getFullYear()||yr?d.getFullYear()+'/':'';return`${y}${d.getMonth()+1}/${d.getDate()}(${W[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}`}
+function fday(s){if(!s)return'';const d=new Date(s);if(isNaN(d))return esc(s);return`${d.getMonth()+1}/${d.getDate()}(${W[d.getDay()]})`}
+function f2ch(ms){const d=new Date(ms);return`${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}(${W[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
+function range(p){if(!p.start)return'日程未定';const a=fdt(p.start);if(!p.end)return a;const s=new Date(p.start),e=new Date(p.end);return a+' 〜 '+(s.toDateString()===e.toDateString()?pad(e.getHours())+':'+pad(e.getMinutes()):fdt(p.end))}
+function today(){const d=new Date();return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function ago(ms){const m=Math.round((Date.now()-ms)/60000);if(m<1)return'たった今';if(m<60)return m+'分前';const h=Math.round(m/60);if(h<24)return h+'時間前';const d=Math.round(h/24);return d<30?d+'日前':fday(ms)}
+function idh(uid){const d=new Date(),s=(uid||'anon')+'|'+d.getFullYear()+d.getMonth()+d.getDate();let a=2166136261,b=5381;for(const c of s){a=Math.imul(a^c.charCodeAt(0),16777619);b=Math.imul(b,33)^c.charCodeAt(0)}const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';let o='';for(let i=0;i<8;i++){const h=i<4?a>>>(i*6):b>>>((i-4)*6);o+=A[h&63]}return o}
+function linkify(t){return esc(t).replace(/https:\/\/[^\s<&"']+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}
+function overdue(p){if(!p.returnBy||p.report?.returnedAt||['完了','中止','計画中'].includes(p.status))return false;if(p.start&&new Date(p.start)>new Date())return false;return new Date(p.returnBy)<new Date()}
+function stChip(s){const c={'実施中':'o','確定':'b','中止':'x'}[s]||'';return`<span class="chip ${c}">${esc(s||'計画中')}</span>`}
+function gChip(s){const c={'貸出中':'o','要点検':'o','修理中':'b','廃棄':'x'}[s]||'';return`<span class="chip ${c}">${esc(s||'使用可')}</span>`}
+function inspDue(g){return g.nextInspect&&g.nextInspect<=today()&&g.status!=='廃棄'}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
+function ask(html,yes='OK',noBtn=true){return new Promise(r=>{$('#m-body').innerHTML=html;$('#m-yes').textContent=yes;$('#m-no').hidden=!noBtn;$('#modal').hidden=false;const done=v=>{$('#modal').hidden=true;$('#m-yes').onclick=$('#m-no').onclick=null;r(v)};$('#m-yes').onclick=()=>done(true);$('#m-no').onclick=()=>done(false)})}
+function fail(e){console.error(e);const c=e?.code;toast(c==='quota_exceeded'?'保存容量の上限です。古いデータを削除してください':c==='invalid_argument'?'保存できませんでした（書き込み権限がない可能性があります）':'保存できませんでした。もう一度お試しください')}
+async function shrink(f){if(!/^image\/(jpeg|png|webp)$/.test(f.type))return f;try{const b=await createImageBitmap(f),m=1600,s=Math.min(1,m/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.85))}catch{return f}}
+async function upload(f){if(!assets){toast('この表示では写真をアップロードできません');return null}try{const r=await assets.upload(await shrink(f));return r.id}catch(e){toast(e?.message||'アップロードに失敗しました');return null}}
+const gearById=id=>S.gear.find(g=>g.id===id);
+const ro=()=>canWrite===false||!db;
+
+/* ---------- routing ---------- */
+function parse(){const h=location.hash.slice(1)||'home';const m=h.match(/^(plan|gear|thread)-([\w-]+)$/);if(m)return{v:m[1],id:m[2]};return{v:['plans','gear','board'].includes(h)?h:'home'}}
+let skip=null;
+function go(h){if(location.hash.slice(1)!==h){skip=h;location.hash=h}route()}
+function route(){ed=null;edKind=null;edId=null;cur=parse();render();scrollTo(0,0)}
+addEventListener('hashchange',()=>{if(skip&&location.hash.slice(1)===skip){skip=null;return}skip=null;route()});
+
+function render(){
+ const tab={plan:'plans',gear:'gear',thread:'board'}[cur.v]||cur.v;
+ document.querySelectorAll('#tabs a').forEach(a=>{a.removeAttribute('aria-current');if(a.dataset.t===tab)a.setAttribute('aria-current','page')});
+ document.body.classList.toggle('ro',ro());
+ if(cur.v!=='thread'&&postsUnsub){postsUnsub();postsUnsub=null;postsFor=null;S.posts=[]}
+ if(ed){$('#app').innerHTML=edKind==='plan'?edPlan():edGear();return}
+ const v=V[cur.v];$('#app').innerHTML=v.shell();v.fill();
+ if(cur.v==='thread')subPosts(cur.id);
+ if(pending){for(const[k,val]of Object.entries(pending)){const e=document.getElementById(k);if(e)e.value=val}pending=null}
+}
+function refresh(){
+ $('#c-plans').textContent=S.plans.length||'';$('#c-gear').textContent=S.gear.length||'';$('#c-board').textContent=S.threads.length||'';
+ document.body.classList.toggle('ro',ro());
+ if(ed)return;try{V[cur.v]?.fill()}catch(e){console.error(e)}
+}
+function status(){if(!db)return'<div class="empty">データベースに接続できません。claude.ai にサインインした状態で開いてください。</div>';if(S.err)return'<div class="warn">データを読み込めませんでした。時間をおいて開き直してください。</div>';if(S.slow)return'<p class="note">データにまだ接続できていません。表示が古い可能性があります…</p>';return''}
+
+/* ---------- views ---------- */
+const V={};
+V.home={shell:()=>`<div id="h-st"></div><div id="h-alert"></div>
+<div class="bar w"><a class="btn pri" href="#plans" data-act="newPlan">＋ 活動計画を作る</a><button class="btn" data-act="newGear">＋ 装備を登録</button><a class="btn" href="#board">スレを立てる</a></div>
+<div class="home"><section><h2>これからの活動 <a href="#plans">すべて見る</a></h2><div class="list" id="h-plans"></div></section>
+<section><h2>装備の注意 <a href="#gear">装備一覧</a></h2><div class="list" id="h-gear"></div></section>
+<section><h2>掲示板の新着 <a href="#board">掲示板へ</a></h2><div id="h-th"></div></section></div>`,
+fill(){
+ $('#h-st').innerHTML=status();
+ const od=S.plans.filter(overdue);
+ $('#h-alert').innerHTML=od.map(p=>`<div class="warn">⚠ 下山連絡がありません：<a href="#plan-${esc(p.id)}">${esc(p.title)}</a>（期限 ${fdt(p.returnBy)}）。留守本部は緊急連絡体制に沿って確認してください。</div>`).join('');
+ const now=new Date();
+ const up=S.plans.filter(p=>!['完了','中止'].includes(p.status)&&(!p.end||new Date(p.end)>=now||p.status==='実施中')).sort((a,b)=>(a.start||'9').localeCompare(b.start||'9')).slice(0,5);
+ $('#h-plans').innerHTML=up.length?up.map(planCard).join(''):`<div class="empty">予定されている活動はありません。</div>`;
+ const ga=S.gear.filter(g=>['貸出中','要点検','修理中'].includes(g.status)||inspDue(g)).slice(0,8);
+ $('#h-gear').innerHTML=ga.length?ga.map(g=>`<a class="card" href="#gear-${esc(g.id)}"><div class="chips">${gChip(g.status)}${inspDue(g)?'<span class="chip o">点検期限</span>':''}</div><h3>${esc(g.name)}</h3><div class="meta">${g.status==='貸出中'&&g.borrower?'貸出先：'+esc(g.borrower):inspDue(g)?'点検予定日：'+esc(g.nextInspect):esc(g.location||'')}</div></a>`).join(''):`<div class="empty">貸出中・要点検の装備はありません。</div>`;
+ const th=S.threads.slice(0,8);
+ $('#h-th').innerHTML=th.length?th.map((t,i)=>thRow(t,i)).join(''):`<div class="empty">まだスレッドがありません。</div>`;
+}};
+
+function planCard(p){const n=(p.participants||[]).length;return`<a class="card" href="#plan-${esc(p.id)}"><div class="chips"><span class="chip">${esc(p.type||'その他')}</span>${stChip(p.status)}${overdue(p)?'<span class="chip o">下山連絡なし</span>':''}${p.report?.returnedAt?'<span class="chip b">下山済</span>':''}</div><h3>${esc(p.title||'無題の計画')}</h3><div class="meta">${range(p)}${p.area?' · '+esc(p.area):''} · 参加 ${n}名</div></a>`}
+
+V.plans={shell:()=>`<div class="bar"><h2>活動計画</h2><button class="btn pri w" data-act="newPlan">＋ 新しい計画</button></div>
+<div class="bar"><input id="p-q" type="search" placeholder="計画名・場所・参加者で検索" style="flex:1 1 240px"><select id="p-st" style="width:auto"><option value="">すべての状態</option>${PST.map(s=>`<option>${s}</option>`).join('')}</select><select id="p-ty" style="width:auto"><option value="">すべての種別</option>${TYPES.map(s=>`<option>${s}</option>`).join('')}</select></div><div id="p-st2"></div><div id="p-list"></div>`,
+fill(){
+ $('#p-st2').innerHTML=status();
+ const q=($('#p-q')?.value||'').trim().toLowerCase(),st=$('#p-st')?.value,ty=$('#p-ty')?.value;
+ const L=S.plans.filter(p=>(!st||p.status===st)&&(!ty||p.type===ty)&&(!q||[p.title,p.area,p.leader,...(p.participants||[]).map(x=>x.name)].join(' ').toLowerCase().includes(q)));
+ const now=new Date(),past=p=>['完了','中止'].includes(p.status)||(p.end&&new Date(p.end)<now&&p.status!=='実施中');
+ const a=L.filter(p=>!past(p)).sort((x,y)=>(x.start||'9').localeCompare(y.start||'9')),b=L.filter(past).sort((x,y)=>(y.start||'').localeCompare(x.start||''));
+ $('#p-list').innerHTML=!S.plans.length&&S.loaded.plans?`<div class="empty">まだ計画がありません。<br><br><button class="btn pri w" data-act="newPlan">最初の計画を作る</button></div>`:
+ (a.length?`<h3 style="margin:8px 0 10px">これから・実施中</h3><div class="grid">${a.map(planCard).join('')}</div>`:'')+(b.length?`<h3 style="margin:26px 0 10px">過去の活動</h3><div class="grid">${b.map(planCard).join('')}</div>`:'')+(L.length?'':S.plans.length?'<div class="empty">該当する計画はありません。</div>':'');
+}};
+
+V.plan={shell:()=>`<div id="pd"></div>`,fill(){
+ const p=S.plans.find(x=>x.id===cur.id);
+ if(!p){$('#pd').innerHTML=S.loaded.plans?`<div class="empty">この計画は見つかりません（削除された可能性があります）。<br><br><a class="btn" href="#plans">計画一覧へ</a></div>`:status()||'<p class="note">読み込み中…</p>';return}
+ const ck=new Set(lsGet('tk-ck-'+p.id,[]));const parts=p.participants||[];const joined=me.name&&parts.some(x=>x.name===me.name);
+ const gearRows=(p.gear||[]).map(r=>{const g=r.gearId&&gearById(r.gearId);return`<li><span>${g?`<a href="#gear-${esc(g.id)}">${esc(r.name||g.name)}</a>`:esc(r.name)} ×${esc(r.qty||1)}</span>${g?gChip(g.status):''}</li>`}).join('');
+ const linked=(p.gear||[]).some(r=>r.gearId&&gearById(r.gearId));
+ const rep=p.report?.returnedAt;
+ $('#pd').innerHTML=`<p><a href="#plans">← 活動計画</a></p>
+ ${overdue(p)?`<div class="warn">⚠ 下山連絡の期限（${fdt(p.returnBy)}）を過ぎています。メンバーの安否を確認してください。</div>`:''}
+ <div class="chips"><span class="chip">${esc(p.type||'その他')}</span>${stChip(p.status)}</div>
+ <h2 class="title">${esc(p.title||'無題の計画')}</h2>
+ <div class="row" style="margin-bottom:18px"><button class="btn pri w" data-act="editPlan">編集</button><button class="btn" data-act="copyPlan">計画書をテキストでコピー</button><button class="btn w" data-act="dupPlan">複製して新しい計画に</button><button class="btn ghost bad w" data-act="delPlan">削除</button></div>
+ <div class="split"><div>
+  <dl class="dl box"><dt>期間</dt><dd>${range(p)}</dd><dt>山域・場所</dt><dd>${esc(p.area)||'—'}</dd><dt>リーダー</dt><dd>${esc(p.leader)||'—'}</dd>${p.memo?`<dt>概要</dt><dd class="pw">${linkify(p.memo)}</dd>`:''}</dl>
+  ${(p.sections||[]).map(s=>`<section class="sec"><h3>${esc(s.title||'項目')}</h3>${s.body?`<div class="pw">${linkify(s.body)}</div>`:''}${s.img?`<img src="${blob(s.img)}" alt="${esc(s.title)}の画像" loading="lazy">`:''}</section>`).join('')||`<div class="empty">地図・リスク・緊急連絡体制などの項目は「編集」から追加できます。</div>`}
+ </div><aside>
+  <div class="box safe"><h3>下山連絡</h3>
+   <dl class="dl"><dt>連絡期限</dt><dd>${p.returnBy?fdt(p.returnBy):'未設定'}</dd><dt>状態</dt><dd>${rep?`下山済（${fdt(rep)}${p.report?.by?' · '+esc(p.report.by):''}）`:overdue(p)?'<b style="color:var(--acci)">期限超過・連絡なし</b>':'未連絡'}</dd></dl>
+   <div class="row w" style="margin-top:10px">${rep?`<button class="btn sm" data-act="unreturn">下山報告を取り消す</button>`:`<button class="btn pri" data-act="returned">全員下山しました</button>`}${p.status!=='実施中'&&!rep?`<button class="btn sm" data-act="setSt" data-s="実施中">実施中にする</button>`:''}</div></div>
+  <div class="box"><h3>参加者 <span class="meta">${parts.length}名</span></h3><ul class="plain">${parts.map(x=>`<li><span>${esc(x.name)}</span><span class="meta">${esc(x.role||'')}</span></li>`).join('')||'<li class="note">まだいません</li>'}</ul>
+   ${me.name?`<div class="w" style="margin-top:10px"><button class="btn sm" data-act="join">${joined?'参加を取り消す':'この活動に参加する'}</button></div>`:''}</div>
+  <div class="box"><h3>部から持っていく装備</h3><ul class="plain">${gearRows||'<li class="note">登録なし</li>'}</ul>
+   ${linked?`<div class="row w" style="margin-top:10px"><button class="btn sm" data-act="lend">まとめて貸出中にする</button><button class="btn sm" data-act="giveback">まとめて返却</button></div>`:''}</div>
+  <div class="box"><h3>個人の持ち物</h3>${(p.personal||[]).length?`<div>${p.personal.map((t,i)=>`<label class="ck"><input type="checkbox" data-ck="${i}" ${ck.has(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div><p class="note">チェックはこの端末だけに保存されます。</p>`:'<p class="note">登録なし</p>'}</div>
+ </aside></div>`;
+}};
+
+V.gear={shell:()=>`<div class="bar"><h2>装備</h2><button class="btn pri w" data-act="newGear">＋ 装備を登録</button></div>
+<div class="bar"><input id="g-q" type="search" placeholder="名前・保管場所・所有者で検索" style="flex:1 1 240px"><select id="g-cat" style="width:auto"><option value="">すべての分類</option>${GCAT.map(s=>`<option>${s}</option>`).join('')}</select><select id="g-st" style="width:auto"><option value="">すべての状態</option>${GST.map(s=>`<option>${s}</option>`).join('')}</select></div><div id="g-st2"></div><div id="g-list"></div>`,
+fill(){
+ $('#g-st2').innerHTML=status();
+ const q=($('#g-q')?.value||'').trim().toLowerCase(),c=$('#g-cat')?.value,st=$('#g-st')?.value;
+ const L=S.gear.filter(g=>(!c||g.category===c)&&(!st||(g.status||'使用可')===st)&&(!q||[g.name,g.location,g.owner,g.notes,g.borrower].join(' ').toLowerCase().includes(q)));
+ if(!S.gear.length&&S.loaded.gear){$('#g-list').innerHTML=`<div class="empty">まだ装備が登録されていません。<br><br><button class="btn pri w" data-act="newGear">最初の装備を登録</button></div>`;return}
+ const groups=GCAT.map(k=>[k,L.filter(g=>(g.category||'その他')===k)]).filter(x=>x[1].length);
+ $('#g-list').innerHTML=groups.map(([k,a])=>`<h3 style="margin:18px 0 10px">${esc(k)} <span class="meta">${a.length}</span></h3><div class="grid">${a.map(g=>`<a class="card" href="#gear-${esc(g.id)}"><div class="thumb">${g.photos?.[0]?`<img src="${blob(g.photos[0])}" alt="" loading="lazy">`:`<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>`}</div><div class="chips">${gChip(g.status)}${inspDue(g)?'<span class="chip o">点検期限</span>':''}</div><h3>${esc(g.name)}</h3><div class="meta">数量 ${esc(g.qty??1)}${esc(g.unit||'')} · ${esc(g.location||'保管場所未設定')}</div></a>`).join('')}</div>`).join('')||(S.gear.length?'<div class="empty">該当する装備はありません。</div>':'');
+}};
+
+const GD={shell:()=>`<div id="gd"></div><div class="form w" style="margin-top:16px;max-width:760px"><b>点検・使用記録を追加</b><div class="row"><input id="log-date" type="date" style="width:auto"><input id="log-text" placeholder="例：点検OK／〇〇山行で使用／外皮に擦れあり" style="flex:1 1 220px"><button class="btn" data-act="addLog">追加</button></div></div>`,fill(){
+ const g=gearById(cur.id);
+ if(!g){$('#gd').innerHTML=S.loaded.gear?`<div class="empty">この装備は見つかりません。<br><br><a class="btn" href="#gear">装備一覧へ</a></div>`:status()||'<p class="note">読み込み中…</p>';return}
+ const ld=$('#log-date');if(ld&&!ld.value)ld.value=today();
+ const used=S.plans.filter(p=>(p.gear||[]).some(r=>r.gearId===g.id)&&!['完了','中止'].includes(p.status));
+ $('#gd').innerHTML=`<p><a href="#gear">← 装備一覧</a></p><div class="split"><div>
+ ${g.photos?.length?`<div class="gal" tabindex="0" aria-label="写真">${g.photos.map(id=>`<img src="${blob(id)}" alt="${esc(g.name)}の写真">`).join('')}</div>${g.photos.length>1?`<p class="note">横にスクロールして ${g.photos.length} 枚の写真を見られます</p>`:''}`:`<div class="empty">写真はまだありません。「編集」から追加できます。</div>`}
+ ${g.notes?`<section class="sec"><h3>備考</h3><div class="pw">${linkify(g.notes)}</div></section>`:''}
+ <section class="sec"><h3>点検・使用記録</h3>${(g.log||[]).length?`<ul class="plain">${[...g.log].reverse().map((l,i)=>`<li><span><b>${esc(l.date)}</b>　${esc(l.text)}</span><button class="btn sm ghost w" data-act="rmLog" data-i="${g.log.length-1-i}" aria-label="記録を削除">×</button></li>`).join('')}</ul>`:'<p class="note">記録はまだありません。</p>'}</section>
+ </div><aside>
+ <div class="chips">${gChip(g.status)}${inspDue(g)?'<span class="chip o">点検期限を過ぎています</span>':''}</div>
+ <h2 class="title">${esc(g.name)}</h2>
+ <div class="row" style="margin-bottom:14px"><button class="btn pri w" data-act="editGear">編集</button>${g.status==='貸出中'?`<button class="btn w" data-act="gReturn">返却</button>`:''}<button class="btn ghost bad w" data-act="delGear">削除</button></div>
+ <dl class="dl box"><dt>分類</dt><dd>${esc(g.category||'その他')}</dd><dt>数量</dt><dd>${esc(g.qty??1)} ${esc(g.unit||'')}</dd><dt>保管場所</dt><dd>${esc(g.location)||'—'}</dd><dt>所有者</dt><dd>${esc(g.owner)||'—'}</dd>${g.status==='貸出中'?`<dt>貸出先</dt><dd>${esc(g.borrower)||'—'}</dd>`:''}<dt>購入日</dt><dd>${esc(g.purchasedAt)||'—'}</dd><dt>最終点検</dt><dd>${esc(g.inspectedAt)||'—'}</dd><dt>次回点検</dt><dd>${esc(g.nextInspect)||'—'}</dd></dl>
+ ${used.length?`<div class="box"><h3>この装備を使う予定の活動</h3><ul class="plain">${used.map(p=>`<li><a href="#plan-${esc(p.id)}">${esc(p.title)}</a><span class="meta">${fday(p.start)}</span></li>`).join('')}</ul></div>`:''}
+ </aside></div>`;
+}};
+
+function thRow(t,i){return`<a class="th" href="#thread-${esc(t.id)}"><span class="n">${i+1}:</span><span class="t">${esc(t.title)} <b>(${esc(t.count||1)})</b></span><span class="n">${ago(t.lastAt||t.createdAt)}</span></a>`}
+const DEFNAME='名無しの探検部員';
+V.board={shell:()=>`<div class="bar"><h2>掲示板</h2></div><div class="bar"><input id="b-q" type="search" placeholder="スレッドを検索" style="flex:1 1 240px"></div><div id="b-st"></div><div id="b-list"></div>
+<form class="form w" id="newThread" style="margin-top:26px;max-width:760px"><b style="font-size:18px">新規スレッド作成</b>
+<label class="f">スレッドタイトル<input id="t-title" maxlength="80" required></label>
+<label class="f">名前（空欄で「${DEFNAME}」）<input id="t-name" maxlength="30"></label>
+<label class="f">本文<textarea id="t-body" required></textarea></label>
+<label class="f">画像（任意）<input id="t-img" type="file" accept="image/*"></label>
+<div><button class="btn pri" id="t-go">スレッドを立てる</button></div></form>`,
+fill(){
+ $('#b-st').innerHTML=status();
+ const q=($('#b-q')?.value||'').trim().toLowerCase();
+ const L=S.threads.filter(t=>!q||String(t.title).toLowerCase().includes(q));
+ $('#b-list').innerHTML=L.length?L.map(thRow).join(''):S.loaded.threads?`<div class="empty">${S.threads.length?'該当するスレッドはありません。':'まだスレッドがありません。下のフォームから最初のスレを立てましょう。'}</div>`:'';
+ const n=$('#t-name');if(n&&!n.value&&!n.dataset.f){n.value=lsGet('tk-name','');n.dataset.f=1}
+}};
+
+V.thread={shell:()=>`<p><a href="#board">← 掲示板に戻る</a></p><div id="t-head"></div><div class="posts" id="posts"><p class="note">読み込み中…</p></div>
+<form class="form w" id="reply" style="max-width:760px"><div class="row"><label class="f" style="flex:1 1 200px">名前<input id="r-name" maxlength="30" placeholder="${DEFNAME}"></label><label class="ck" style="align-self:end"><input type="checkbox" id="r-sage"><span style="text-decoration:none;color:inherit">sage（スレを上げない）</span></label></div>
+<label class="f">本文　<span class="note">「&gt;&gt;番号」でレスにアンカー</span><textarea id="r-body" required></textarea></label>
+<label class="f">画像（任意）<input id="r-img" type="file" accept="image/*"></label>
+<div class="row"><button class="btn pri" id="r-go">書き込む</button><span class="note" id="r-note"></span></div></form>`,
+fill(){
+ const t=S.threads.find(x=>x.id===cur.id);
+ const mine=t&&me.id&&t.uid===me.id;
+ $('#t-head').innerHTML=t?`<h2 class="title" style="font-size:clamp(22px,3.6vw,32px)">${esc(t.title)}</h2><div class="row" style="margin-bottom:12px"><span class="meta">${esc(S.posts.length||t.count||1)} レス · 最終 ${ago(t.lastAt||t.createdAt)}</span>${mine||isAdmin?`<button class="btn sm ghost bad w" data-act="delThread">スレッドを削除</button>`:''}</div>`:S.loaded.threads?`<div class="empty">このスレッドは見つかりません。</div>`:'';
+ const n=$('#r-name');if(n&&!n.value&&!n.dataset.f){n.value=lsGet('tk-name','');n.dataset.f=1}
+ const box=$('#posts');if(!box)return;
+ if(!postsFor)return;
+ box.innerHTML=S.posts.map((p,i)=>`<article class="post" id="r${i+1}"><div class="ph2"><b>${i+1}</b><span>名前：<span class="nm">${esc(p.name||DEFNAME)}</span></span><span>${f2ch(p.at)}</span><span>ID:${esc(p.idh||'???')}</span>${p.uid&&p.uid===me.id&&!p.deleted?`<button class="btn sm ghost w" data-act="abon" data-pid="${esc(p.id)}">削除</button>`:''}</div>${p.deleted?`<div class="pw abon">あぼーん</div>`:`<div class="pw">${linkify(p.body).replace(/&gt;&gt;(\d{1,4})/g,'<a class="anc" data-n="$1">&gt;&gt;$1</a>')}</div>${p.img?`<img class="pimg" src="${blob(p.img)}" alt="添付画像" loading="lazy" style="max-height:360px">`:''}`}</article>`).join('')||'<p class="note">まだ書き込みがありません。</p>';
+ const full=S.posts.length>=1000;$('#r-go')&&($('#r-go').disabled=full);$('#r-note')&&($('#r-note').textContent=full?'このスレッドは1000を超えました。新しいスレッドを立ててください。':'');
+}};
+
+/* ---------- editors ---------- */
+function blankPlan(){return{title:'',type:'登山',status:'計画中',area:'',start:'',end:'',returnBy:'',leader:me.name||'',memo:'',participants:[{name:me.name||'',role:'L'}],gear:[],personal:[],sections:[]}}
+function blankGear(){return{name:'',category:GCAT[0],qty:1,unit:'',location:'',owner:'部',status:'使用可',borrower:'',purchasedAt:'',inspectedAt:'',nextInspect:'',notes:'',photos:[]}}
+const PF=['title','type','status','area','start','end','returnBy','leader','memo','participants','gear','personal','sections'];
+const GF=['name','category','qty','unit','location','owner','status','borrower','purchasedAt','inspectedAt','nextInspect','notes','photos'];
+const pick=(o,F)=>{const r={};for(const k of F)r[k]=o[k]===undefined?(Array.isArray(blankPlan()[k])||k==='photos'?[]:''):JSON.parse(JSON.stringify(o[k]));return r};
+function openEdit(kind,id,base){edKind=kind;edId=id||null;const src=id?(kind==='plan'?S.plans.find(x=>x.id===id):gearById(id)):base;ed=kind==='plan'?{...blankPlan(),...pick(src||blankPlan(),PF)}:{...blankGear(),...pick(src||blankGear(),GF)};render();scrollTo(0,0)}
+const opt=(L,v)=>L.map(s=>`<option ${s===v?'selected':''}>${esc(s)}</option>`).join('');
+const inp=(f,v,a='')=>`<input data-f="${f}" value="${esc(v)}" ${a}>`;
+function edPlan(){const e=ed;return`<form class="ed" id="edf"><div class="bar"><h2>${edId?'計画を編集':'新しい活動計画'}</h2></div>
+<fieldset><legend>基本情報</legend>
+<label class="f">計画名<input data-f="title" value="${esc(e.title)}" placeholder="例：秋吉台 洞窟調査合宿" required></label>
+<div class="fg"><label class="f">種別<select data-f="type">${opt(TYPES,e.type)}</select></label><label class="f">状態<select data-f="status">${opt(PST,e.status)}</select></label><label class="f">山域・場所<input data-f="area" value="${esc(e.area)}"></label><label class="f">リーダー<input data-f="leader" value="${esc(e.leader)}"></label></div>
+<div class="fg"><label class="f">開始<input type="datetime-local" data-f="start" value="${esc(e.start)}"></label><label class="f">終了<input type="datetime-local" data-f="end" value="${esc(e.end)}"></label><label class="f">下山連絡の期限<input type="datetime-local" data-f="returnBy" value="${esc(e.returnBy)}"></label></div>
+<p class="note" style="margin:0">下山連絡の期限を過ぎても「全員下山しました」が押されないと、ホームに警告が出ます。</p>
+<label class="f">概要・目的<textarea data-f="memo" style="min-height:80px">${esc(e.memo)}</textarea></label></fieldset>
+<fieldset><legend>参加者</legend>${e.participants.map((x,i)=>`<div class="er">${inp(`participants.${i}.name`,x.name,'placeholder="名前" aria-label="名前"')}${inp(`participants.${i}.role`,x.role,'placeholder="役割（L・SL・食料係など）" aria-label="役割"')}<button type="button" class="x" data-act="rm" data-k="participants" data-i="${i}" aria-label="削除">×</button></div>`).join('')}<div><button type="button" class="btn sm" data-act="add" data-k="participants">＋ 参加者を追加</button></div></fieldset>
+<fieldset><legend>部から持っていく装備</legend>${e.gear.map((r,i)=>`<div class="er g"><select class="gs" data-f="gear.${i}.gearId" aria-label="装備一覧から選択"><option value="">一覧から選ぶ…</option>${S.gear.filter(g=>g.status!=='廃棄').map(g=>`<option value="${esc(g.id)}" ${g.id===r.gearId?'selected':''}>${esc(g.name)}（${esc(g.status||'使用可')}・在庫${esc(g.qty??1)}）</option>`).join('')}</select>${inp(`gear.${i}.name`,r.name,'placeholder="装備名" aria-label="装備名"')}${inp(`gear.${i}.qty`,r.qty,'type="number" min="1" data-n aria-label="数量"')}<button type="button" class="x" data-act="rm" data-k="gear" data-i="${i}" aria-label="削除">×</button></div>`).join('')}<div><button type="button" class="btn sm" data-act="add" data-k="gear">＋ 装備を追加</button></div></fieldset>
+<fieldset><legend>個人の持ち物リスト</legend>${e.personal.map((t,i)=>`<div class="er one">${inp(`personal.${i}`,t,'aria-label="持ち物"')}<button type="button" class="x" data-act="rm" data-k="personal" data-i="${i}" aria-label="削除">×</button></div>`).join('')}<div class="row"><button type="button" class="btn sm" data-act="add" data-k="personal">＋ 持ち物を追加</button><button type="button" class="btn sm" data-act="preset">基本セット＋「${esc(e.type)}」の定番を追加</button></div></fieldset>
+<fieldset><legend>計画ごとの項目（地図・リスク・緊急連絡体制など）</legend>
+${e.sections.map((s,i)=>`<div class="esec"><div class="row"><input data-f="sections.${i}.title" value="${esc(s.title)}" placeholder="項目名" style="flex:1 1 200px" aria-label="項目名"><button type="button" class="x" data-act="mv" data-i="${i}" data-d="-1" aria-label="上へ">↑</button><button type="button" class="x" data-act="mv" data-i="${i}" data-d="1" aria-label="下へ">↓</button><button type="button" class="x" data-act="rm" data-k="sections" data-i="${i}" aria-label="項目を削除">×</button></div><textarea data-f="sections.${i}.body" aria-label="内容">${esc(s.body)}</textarea>${s.img?`<div class="ph"><figure><img src="${blob(s.img)}" alt=""><button type="button" class="btn sm" data-act="rmSecImg" data-i="${i}">画像を外す</button></figure></div>`:assets?`<label class="f">画像（地図・ルート図など）<input type="file" accept="image/*" data-up="sec" data-i="${i}"></label>`:''}</div>`).join('')}
+<div class="row"><span class="note">テンプレートから追加：</span>${Object.keys(TPL).map(k=>`<button type="button" class="btn sm" data-act="tpl" data-t="${esc(k)}">${esc(k)}</button>`).join('')}<button type="button" class="btn sm pri" data-act="tpl" data-t="">＋ 自由な項目</button></div></fieldset>
+<div class="sticky"><button class="btn pri" type="submit">保存する</button><button type="button" class="btn" data-act="cancel">キャンセル</button></div></form>`}
+function edGear(){const e=ed;return`<form class="ed" id="edf"><div class="bar"><h2>${edId?'装備を編集':'装備を登録'}</h2></div>
+<fieldset><legend>基本情報</legend><label class="f">装備名<input data-f="name" value="${esc(e.name)}" placeholder="例：スタティックロープ 10.5mm 50m" required></label>
+<div class="fg"><label class="f">分類<select data-f="category">${opt(GCAT,e.category)}</select></label><label class="f">数量<input type="number" min="0" data-n data-f="qty" value="${esc(e.qty)}"></label><label class="f">単位<input data-f="unit" value="${esc(e.unit)}" placeholder="本・個・張"></label><label class="f">状態<select data-f="status">${opt(GST,e.status)}</select></label></div>
+<div class="fg"><label class="f">保管場所<input data-f="location" value="${esc(e.location)}" placeholder="例：部室 棚B上段"></label><label class="f">所有者<input data-f="owner" value="${esc(e.owner)}" placeholder="部／個人名"></label><label class="f">貸出先（貸出中のとき）<input data-f="borrower" value="${esc(e.borrower)}"></label></div>
+<div class="fg"><label class="f">購入日<input type="date" data-f="purchasedAt" value="${esc(e.purchasedAt)}"></label><label class="f">最終点検日<input type="date" data-f="inspectedAt" value="${esc(e.inspectedAt)}"></label><label class="f">次回点検予定<input type="date" data-f="nextInspect" value="${esc(e.nextInspect)}"></label></div>
+<label class="f">備考（使用上の注意・破損状況・付属品など）<textarea data-f="notes">${esc(e.notes)}</textarea></label></fieldset>
+<fieldset><legend>写真</legend><div class="ph" id="ed-ph">${e.photos.map((id,i)=>`<figure><img src="${blob(id)}" alt=""><button type="button" class="btn sm" data-act="rmPhoto" data-i="${i}">外す</button></figure>`).join('')}</div>${assets?`<label class="f">写真を追加（複数選択可）<input type="file" accept="image/*" multiple data-up="photo"></label>`:'<p class="note">この表示では写真をアップロードできません。</p>'}</fieldset>
+<div class="sticky"><button class="btn pri" type="submit">保存する</button><button type="button" class="btn" data-act="cancel">キャンセル</button></div></form>`}
+function reEd(){const y=scrollY;render();scrollTo(0,y)}
+function setPath(p,v){const k=p.split('.');let x=ed;for(let i=0;i<k.length-1;i++)x=x[k[i]];x[k.at(-1)]=v}
+
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(ed&&t.dataset.f){let v=t.value;if('n'in t.dataset)v=v===''?'':Number(v);setPath(t.dataset.f,v);
+  const m=t.dataset.f.match(/^gear\.(\d+)\.gearId$/);if(m){const g=gearById(v);if(g){ed.gear[+m[1]].name=g.name;const ni=document.querySelector(`[data-f="gear.${m[1]}.name"]`);if(ni)ni.value=g.name}}
+  if(t.dataset.f==='type'){const b=document.querySelector('[data-act=preset]');if(b)b.textContent=`基本セット＋「${v}」の定番を追加`}
+  return}
+ if(['p-q','p-st','p-ty','g-q','g-cat','g-st','b-q'].includes(t.id))refresh();
+});
+document.addEventListener('change',async e=>{
+ const t=e.target;
+ if(t.dataset.ck!=null){const p=S.plans.find(x=>x.id===cur.id);if(!p)return;const k='tk-ck-'+p.id,s=new Set(lsGet(k,[]));const txt=p.personal[+t.dataset.ck];t.checked?s.add(txt):s.delete(txt);lsSet(k,[...s]);return}
+ if(t.dataset.up&&ed){const files=[...t.files];if(!files.length)return;t.disabled=true;const lab=t.closest('label');lab&&(lab.firstChild.textContent='アップロード中…');
+  for(const f of files){const id=await upload(f);if(!id)continue;if(t.dataset.up==='photo')ed.photos.push(id);else ed.sections[+t.dataset.i].img=id}
+  reEd()}
+});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.id==='edf')saveEd();else if(f.id==='newThread')newThread();else if(f.id==='reply')reply()});
+
+async function saveEd(){
+ if(ro())return toast('書き込み権限がありません');
+ const b=$('#edf button[type=submit]');b.disabled=true;
+ try{
+  if(edKind==='plan'){
+   if(!ed.title.trim()){b.disabled=false;return toast('計画名を入力してください')}
+   const d={...ed,participants:ed.participants.filter(x=>x.name.trim()),gear:ed.gear.filter(x=>String(x.name).trim()).map(x=>({gearId:x.gearId||'',name:x.name,qty:Number(x.qty)||1})),personal:ed.personal.map(s=>s.trim()).filter(Boolean),sections:ed.sections.filter(s=>s.title.trim()||s.body.trim()||s.img),updatedAt:Date.now()};
+   if(edId){await db.doc('plans/'+edId).update(d)}else{const r=db.collection('plans').doc();await r.set({...d,createdAt:Date.now(),uid:me.id||null});edId=r.id}
+   const id=edId;ed=null;toast('保存しました');go('plan-'+id);
+  }else{
+   if(!ed.name.trim()){b.disabled=false;return toast('装備名を入力してください')}
+   const d={...ed,qty:ed.qty===''?1:Number(ed.qty),updatedAt:Date.now()};
+   if(edId){await db.doc('gear/'+edId).update(d)}else{const r=db.collection('gear').doc();await r.set({...d,log:[],createdAt:Date.now()});edId=r.id}
+   const id=edId;ed=null;toast('保存しました');go('gear-'+id);
+  }
+ }catch(err){b.disabled=false;fail(err)}
+}
+
+function planText(p){const L=[`【活動計画書】${p.title||''}`,`種別：${p.type||''}　状態：${p.status||''}`,`期間：${p.start?fdt(p.start,1):'未定'}${p.end?' 〜 '+fdt(p.end,1):''}`,`山域・場所：${p.area||''}`,`リーダー：${p.leader||''}`,`下山連絡の期限：${p.returnBy?fdt(p.returnBy,1):'未設定'}`];
+ if(p.memo)L.push('',`概要：${p.memo}`);
+ L.push('',`■参加者（${(p.participants||[]).length}名）`,...(p.participants||[]).map(x=>`・${x.name}${x.role?'（'+x.role+'）':''}`));
+ L.push('','■部の装備',...((p.gear||[]).map(r=>`・${r.name} ×${r.qty||1}`)));
+ L.push('','■個人装備',...((p.personal||[]).map(t=>`・${t}`)));
+ for(const s of p.sections||[])L.push('',`■${s.title}`,s.body||'');
+ return L.join('\n')}
+
+/* ---------- actions ---------- */
+document.addEventListener('click',async e=>{
+ const a=e.target.closest('[data-act]');
+ if(e.target.matches('.anc')){const n=e.target.dataset.n,el=document.getElementById('r'+n);if(el){el.scrollIntoView({block:'center'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),1800)}return}
+ if(!a)return;const act=a.dataset.act;const i=+a.dataset.i;
+ const p=S.plans.find(x=>x.id===cur.id),g=gearById(cur.id);
+ const W2=async fn=>{if(ro())return toast('書き込み権限がありません');a.disabled=true;try{await fn()}catch(err){fail(err)}a.disabled=false};
+ switch(act){
+  case'newPlan':e.preventDefault();if(location.hash!=='#plans')history.replaceState(null,'','#plans');cur={v:'plans'};openEdit('plan');break;
+  case'newGear':e.preventDefault();if(location.hash!=='#gear')history.replaceState(null,'','#gear');cur={v:'gear'};openEdit('gear');break;
+  case'editPlan':openEdit('plan',cur.id);break;
+  case'editGear':openEdit('gear',cur.id);break;
+  case'dupPlan':if(p){const c=JSON.parse(JSON.stringify(p));c.title=c.title+'（コピー）';c.status='計画中';c.start=c.end=c.returnBy='';c.participants=[{name:me.name||'',role:'L'}];cur={v:'plans'};history.replaceState(null,'','#plans');openEdit('plan',null,c)}break;
+  case'cancel':if(edId){go((edKind==='plan'?'plan-':'gear-')+edId)}else{ed=null;render()}break;
+  case'add':{const k=a.dataset.k;ed[k].push(k==='participants'?{name:'',role:''}:k==='gear'?{gearId:'',name:'',qty:1}:'');reEd();const L=document.querySelectorAll(`[data-f^="${k}.${ed[k].length-1}"]`);L[k==='gear'?1:0]?.focus();break}
+  case'rm':ed[a.dataset.k].splice(i,1);reEd();break;
+  case'mv':{const j=i+(+a.dataset.d);if(j<0||j>=ed.sections.length)break;const s=ed.sections;[s[i],s[j]]=[s[j],s[i]];reEd();break}
+  case'tpl':{const k=a.dataset.t;ed.sections.push({title:k,body:TPL[k]||'',img:''});reEd();const t=document.querySelectorAll('#edf .esec textarea');t[t.length-1]?.scrollIntoView({block:'center'});(k?t[t.length-1]:document.querySelector(`[data-f="sections.${ed.sections.length-1}.title"]`))?.focus();break}
+  case'preset':{const add=[...BASE,...(EXTRA[ed.type]||[])].filter(x=>!ed.personal.includes(x));ed.personal.push(...add);reEd();toast(add.length+'件追加しました');break}
+  case'rmSecImg':ed.sections[i].img='';reEd();break;
+  case'rmPhoto':ed.photos.splice(i,1);reEd();break;
+  case'copyPlan':if(p){const t=planText(p);try{await navigator.clipboard.writeText(t);toast('計画書をコピーしました')}catch{ask(`<b>計画書テキスト</b><textarea readonly style="min-height:300px">${esc(t)}</textarea>`,'閉じる',false)}}break;
+  case'delPlan':if(p&&await ask(`<b>「${esc(p.title)}」を削除しますか？</b><p class="note">この操作は取り消せません。</p>`,'削除する'))W2(async()=>{await db.doc('plans/'+p.id).delete();go('plans')});break;
+  case'returned':if(p)W2(()=>db.doc('plans/'+p.id).update({report:{returnedAt:new Date().toISOString(),by:me.name||''},status:'完了'}));break;
+  case'unreturn':if(p&&await ask('<b>下山報告を取り消しますか？</b>','取り消す'))W2(()=>db.doc('plans/'+p.id).update({report:{returnedAt:'',by:''},status:'実施中'}));break;
+  case'setSt':if(p)W2(()=>db.doc('plans/'+p.id).update({status:a.dataset.s}));break;
+  case'join':if(p&&me.name)W2(()=>{const L=(p.participants||[]).filter(x=>x.name!==me.name);if(L.length===(p.participants||[]).length)L.push({name:me.name,role:''});return db.doc('plans/'+p.id).update({participants:L})});break;
+  case'lend':if(p)W2(async()=>{let n=0;for(const r of p.gear||[]){if(r.gearId&&gearById(r.gearId)){await db.doc('gear/'+r.gearId).update({status:'貸出中',borrower:p.title});n++}}toast(n+'件を貸出中にしました')});break;
+  case'giveback':if(p)W2(async()=>{let n=0;for(const r of p.gear||[]){const x=r.gearId&&gearById(r.gearId);if(x&&x.status==='貸出中'){await db.doc('gear/'+r.gearId).update({status:'使用可',borrower:''});n++}}toast(n+'件を返却しました')});break;
+  case'gReturn':if(g)W2(()=>db.doc('gear/'+g.id).update({status:'使用可',borrower:''}));break;
+  case'delGear':if(g&&await ask(`<b>「${esc(g.name)}」を削除しますか？</b><p class="note">点検記録も消えます。この操作は取り消せません。</p>`,'削除する'))W2(async()=>{await db.doc('gear/'+g.id).delete();go('gear')});break;
+  case'addLog':if(g){const t=$('#log-text').value.trim();if(!t)return toast('内容を入力してください');W2(async()=>{const date=$('#log-date').value||today();const upd={log:[...(g.log||[]),{date,text:t}]};if(/点検/.test(t)&&(!g.inspectedAt||date>g.inspectedAt))upd.inspectedAt=date;await db.doc('gear/'+g.id).update(upd);$('#log-text').value=''})}break;
+  case'rmLog':if(g&&await ask('<b>この記録を削除しますか？</b>','削除する'))W2(()=>{const L=[...(g.log||[])];L.splice(i,1);return db.doc('gear/'+g.id).update({log:L})});break;
+  case'abon':if(await ask('<b>この書き込みを削除しますか？</b><p class="note">「あぼーん」と表示されます。</p>','削除する'))W2(()=>db.doc(`threads/${cur.id}/posts/${a.dataset.pid}`).update({deleted:true,body:'',img:''}));break;
+  case'delThread':if(await ask('<b>このスレッドを削除しますか？</b><p class="note">すべての書き込みが消えます。</p>','削除する'))W2(async()=>{const id=cur.id,ps=[...S.posts];await db.doc('threads/'+id).delete();for(const x of ps)await db.doc(`threads/${id}/posts/${x.id}`).delete();go('board')});break;
+ }
+});
+
+/* ---------- board ---------- */
+async function newThread(){
+ if(ro())return toast('書き込み権限がありません');
+ const title=$('#t-title').value.trim(),body=$('#t-body').value.trim(),name=$('#t-name').value.trim();
+ if(!title||!body)return toast('タイトルと本文を入力してください');
+ const b=$('#t-go');b.disabled=true;
+ try{let img='';const f=$('#t-img').files[0];if(f)img=await upload(f)||'';
+  const at=Date.now(),r=db.collection('threads').doc();
+  await r.set({title,createdAt:at,lastAt:at,count:1,uid:me.id||null});
+  await db.collection(`threads/${r.id}/posts`).add({name:name||DEFNAME,body,at,uid:me.id||null,idh:idh(me.id),img});
+  lsSet('tk-name',name);$('#newThread').reset();go('thread-'+r.id);
+ }catch(e){fail(e)}b.disabled=false;
+}
+async function reply(){
+ if(ro())return toast('書き込み権限がありません');
+ const body=$('#r-body').value.trim(),name=$('#r-name').value.trim(),sage=$('#r-sage').checked;
+ if(!body)return toast('本文を入力してください');
+ if(S.posts.length>=1000)return;
+ const b=$('#r-go');b.disabled=true;
+ try{let img='';const f=$('#r-img').files[0];if(f)img=await upload(f)||'';
+  const at=Date.now(),tid=cur.id;
+  await db.collection(`threads/${tid}/posts`).add({name:name||DEFNAME,body,at,uid:me.id||null,idh:idh(me.id),img});
+  const u={count:S.posts.length+(S.posts.some(p=>p.at===at)?0:1)};if(!sage)u.lastAt=at;
+  await db.doc('threads/'+tid).update(u).catch(()=>{});
+  lsSet('tk-name',name);$('#r-body').value='';$('#r-img').value='';
+  setTimeout(()=>document.getElementById('r'+S.posts.length)?.scrollIntoView({block:'center'}),300);
+ }catch(e){fail(e)}b.disabled=false;
+}
+function subPosts(tid){
+ if(postsFor===tid||!db)return;postsUnsub?.();S.posts=[];postsFor=tid;
+ postsUnsub=db.collection(`threads/${tid}/posts`).orderBy('at').limit(1000).onSnapshot(s=>{S.posts=s.docs.map(d=>({id:d.id,...d.data()}));if(cur.v==='thread'&&!ed)V.thread.fill()},e=>{const b=$('#posts');if(b)b.innerHTML='<div class="warn">書き込みを読み込めませんでした。</div>'});
+}
+
+/* ---------- data ---------- */
+function sub(key,q){
+ const t=setTimeout(()=>{S.slow=true;refresh()},10000);
+ q.onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(t);S.slow=false}S[key]=s.docs.map(d=>({id:d.id,...d.data()}));S.loaded[key]=true;refresh()},e=>{clearTimeout(t);S.err=e?.code||'error';S.loaded[key]=true;refresh()});
+}
+
+// detail-route dispatch
+const _gearList=V.gear;
+V.gear=new Proxy({}, {get:(_,k)=>(cur.id?GD:_gearList)[k]});
+
+async function start(data){
+ if(data&&data.hash===location.hash){if(data.ed){ed=data.ed;edKind=data.edKind;edId=data.edId}pending=data.inputs||null}
+ cur=parse();render();
+ const hot=window.claude?.hot;
+ hot?.snapshot?.(()=>{const inputs={};for(const k of['t-title','t-name','t-body','r-name','r-body','log-text','p-q','g-q','b-q']){const el=document.getElementById(k);if(el&&el.value)inputs[k]=el.value}return{hash:location.hash,ed,edKind,edId,inputs}});
+ try{[db,assets,user]=await Promise.all(['db','assets','user'].map(n=>window.claude?.use?.(n).catch(()=>null)??null))}catch{}
+ if(user){try{const m=await user.me();me={id:m?.id||(await user.id())||null,name:m?.name||''}}catch{}try{canWrite=await user.can('data.write')}catch{}try{isAdmin=!!(await user.canEdit())}catch{}}
+ if(db){sub('plans',db.collection('plans'));sub('gear',db.collection('gear').orderBy('name'));sub('threads',db.collection('threads').orderBy('lastAt','desc').limit(300))}
+ render();
+}
+const hot=window.claude?.hot;
+if(hot?.ready)hot.ready(start);else start(hot?.data??{});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+rules_version = '2';
+
+// 探検部 ベースキャンプ — Firestore security rules
+// Anyone may create an account, but only signed-in people who have filled in
+// their member profile (users/{uid}) can read or write club data.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isMember() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(me()));
+    }
+    function validProfile(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.grade in ['1年', '2年', '3年', '4年', '修士1年', '修士2年', 'OB', 'その他']
+        && d.campus in ['日吉', '三田', 'SFC', '矢上', 'その他'];
+    }
+
+    // Member profiles: everyone in the club can see the roster;
+    // each person writes only their own profile.
+    match /users/{uid} {
+      allow read: if isMember() || (signedIn() && me() == uid);
+      allow create: if signedIn() && me() == uid && validProfile(request.resource.data)
+        && request.resource.data.uid == uid;
+      allow update: if signedIn() && me() == uid && validProfile(request.resource.data)
+        && request.resource.data.uid == resource.data.uid;
+      allow delete: if false;
+    }
+
+    // Activity plans and club gear: any member may add, edit or delete.
+    match /plans/{id} {
+      allow read, update, delete: if isMember();
+      allow create: if isMember() && request.resource.data.createdBy == me();
+    }
+    match /gear/{id} {
+      allow read, create, update, delete: if isMember();
+    }
+
+    // Board: any member reads and posts; only the author edits or deletes a post;
+    // the thread starter may delete the whole thread.
+    match /threads/{tid} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.uid == me();
+      // Replies bump count/lastAt; nobody may change who started the thread.
+      allow update: if isMember() && request.resource.data.uid == resource.data.uid
+        && request.resource.data.title == resource.data.title;
+      allow delete: if isMember() && resource.data.uid == me();
+
+      match /posts/{pid} {
+        allow read: if isMember();
+        allow create: if isMember() && request.resource.data.uid == me();
+        allow update: if isMember() && resource.data.uid == me()
+          && request.resource.data.uid == me();
+        allow delete: if isMember() && (resource.data.uid == me()
+          || get(/databases/$(database)/documents/threads/$(tid)).data.uid == me());
+      }
+    }
+
+    // In-app notifications: a shared feed. You can only post as yourself,
+    // and nobody can edit or remove a notification afterwards.
+    match /notifications/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.actorUid == me()
+        && request.resource.data.text is string && request.resource.data.text.size() <= 300;
+      allow update, delete: if false;
+    }
+  }
+}
