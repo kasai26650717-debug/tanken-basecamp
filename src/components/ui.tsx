@@ -1,8 +1,10 @@
 "use client";
 
+import { doc, getDoc, getDocFromCache } from "firebase/firestore";
 import Link from "next/link";
-import { Fragment } from "react";
-import type { Gear, Plan } from "@/lib/types";
+import { Fragment, useEffect, useState } from "react";
+import { fb } from "@/lib/firebase";
+import type { Gear, Image, Plan } from "@/lib/types";
 import { inspDue, overdue, range } from "@/lib/util";
 
 export function StChip({ s }: { s?: string }) {
@@ -64,4 +66,52 @@ export function Empty({ children }: { children: React.ReactNode }) {
 
 export function Loading() {
   return <p className="note">読み込み中…</p>;
+}
+
+const fullCache = new Map<string, string>();
+
+/** Full-size picture of a stored photo. Photos never change, so a copy on the device is always good. */
+async function loadFull(id: string) {
+  const hit = fullCache.get(id);
+  if (hit) return hit;
+  const r = doc(fb().db, "images", id);
+  let snap;
+  try {
+    snap = await getDocFromCache(r);
+  } catch {
+    snap = await getDoc(r);
+  }
+  const data = snap.exists() ? (snap.data().data as string) : "";
+  if (data.startsWith("data:image/")) fullCache.set(id, data);
+  return data;
+}
+
+/**
+ * Shows the small thumbnail at once, then swaps in the full picture.
+ * With full = false only the thumbnail is shown (lists).
+ */
+export function Photo({ img, alt, className, style, full = true }: {
+  img: Image; alt: string; className?: string; style?: React.CSSProperties; full?: boolean;
+}) {
+  const [src, setSrc] = useState(() => (full && fullCache.get(img.id)) || img.thumb);
+  useEffect(() => {
+    if (!full) return;
+    let live = true;
+    loadFull(img.id).then((d) => { if (live && d) setSrc(d); }, () => {});
+    return () => { live = false; };
+  }, [img.id, full]);
+  const safe = src.startsWith("data:image/") ? src : "";
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={safe} alt={alt} className={className} style={style} loading="lazy" />;
+}
+
+/** Shown when a list could not be read (offline, quota used up, no permission). */
+export function LoadError({ code }: { code?: string | null }) {
+  if (!code) return null;
+  const msg = code === "resource-exhausted"
+    ? "今日の無料利用枠を使い切ったため、データを読み込めません。日本時間の夕方ごろに枠がリセットされます。"
+    : code === "permission-denied"
+      ? "データを読む権限がありません。部員登録が済んでいるか確認してください。"
+      : "データを読み込めませんでした。通信状況を確認して、開き直してください。";
+  return <div className="warn">{msg}</div>;
 }

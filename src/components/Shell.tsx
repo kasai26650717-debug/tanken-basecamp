@@ -6,17 +6,17 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { markRead } from "@/lib/actions";
 import { fb } from "@/lib/firebase";
+import { useNotices } from "@/lib/queries";
 import { ago } from "@/lib/util";
 import { useAuth } from "./AuthProvider";
-import DataProvider, { useData } from "./DataProvider";
 import { useToast } from "./Toast";
 
 const TABS = [
-  ["/", "ホーム", null],
-  ["/plans", "活動計画", "plans"],
-  ["/gear", "装備", "gear"],
-  ["/board", "掲示板", "threads"],
-  ["/members", "部員", "members"],
+  ["/", "ホーム"],
+  ["/plans", "活動計画"],
+  ["/gear", "装備"],
+  ["/board", "掲示板"],
+  ["/members", "部員"],
 ] as const;
 
 /** Signed-in frame: sends visitors to login or onboarding, then shows the app. */
@@ -31,14 +31,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   if (!user || !profile) return <Header />;
   return (
-    <DataProvider>
+    <>
       <Header signedIn />
       <Tabs />
-      <main>
-        <DataError />
-        {children}
-      </main>
-    </DataProvider>
+      <main>{children}</main>
+    </>
   );
 }
 
@@ -67,18 +64,12 @@ export function Header({ signedIn = false }: { signedIn?: boolean }) {
 
 function Tabs() {
   const path = usePathname();
-  const d = useData();
   return (
     <nav className="tabs">
       <div>
-        {TABS.map(([href, label, key]) => {
+        {TABS.map(([href, label]) => {
           const active = href === "/" ? path === "/" : path.startsWith(href);
-          const n = key ? d[key].length : 0;
-          return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined}>
-              {label} {n > 0 && <small>{n}</small>}
-            </Link>
-          );
+          return <Link key={href} href={href} aria-current={active ? "page" : undefined}>{label}</Link>;
         })}
       </div>
     </nav>
@@ -110,7 +101,9 @@ function UserMenu() {
 
 function Bell() {
   const { profile } = useAuth();
-  const { notices, loaded } = useData();
+  const { data } = useNotices();
+  const notices = data ?? [];
+  const loaded = data !== undefined;
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [hl, setHl] = useState(0); // read mark as it was when the panel opened
@@ -121,7 +114,7 @@ function Bell() {
 
   // Pop a toast for notifications that arrive while the app is open.
   useEffect(() => {
-    if (!loaded.notices) return;
+    if (!loaded) return;
     if (!seen.current) {
       seen.current = new Set(notices.map((n) => n.id));
       return;
@@ -132,7 +125,7 @@ function Bell() {
       if (!mine(n)) toast(`🔔 ${n.text}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notices, loaded.notices]);
+  }, [notices, loaded]);
 
   const toggle = () => {
     const next = !open;
@@ -163,10 +156,4 @@ function Bell() {
       )}
     </div>
   );
-}
-
-function DataError() {
-  const { error } = useData();
-  if (!error) return null;
-  return <div className="warn">データを読み込めませんでした（{error}）。時間をおいて開き直してください。</div>;
 }

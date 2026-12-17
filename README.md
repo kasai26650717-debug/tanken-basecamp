@@ -13,16 +13,19 @@
 
 ---
 
-## セットアップ
+## セットアップ（無料の Spark プランのみ・クレジットカード不要）
+
+写真は自動で縮小して Firestore に保存するので、Firebase の Storage も有料プランも使いません。
 
 ### 1. Firebase プロジェクトを作る
 
-1. [Firebase コンソール](https://console.firebase.google.com/)でプロジェクトを作成します。
-2. **Authentication** →「始める」→ ログイン方法で **メール/パスワード** と **Google** を有効にします。
-3. **Firestore Database** →「データベースを作成」→ 本番環境モード。ロケーションは `asia-northeast1`（東京）がおすすめです。
-4. **Storage** →「始める」。写真の保存に使います。
-   - 新しいプロジェクトで Storage を使うには、従量課金の **Blaze プラン**への切り替えが必要です。部活の規模なら無料枠に収まることがほとんどですが、念のため Google Cloud で予算アラートを設定しておくと安心です。
+1. [Firebase コンソール](https://console.firebase.google.com/)でプロジェクトを作成します（Google アナリティクスはオフで構いません）。
+2. **Authentication**（`https://console.firebase.google.com/project/プロジェクトID/authentication`）→「始める」→ ログイン方法で **メール/パスワード** と **Google** を有効にします。
+3. **Firestore Database**（`…/project/プロジェクトID/firestore`）→「データベースを作成」→ ロケーション `asia-northeast1`（東京）→ 本番環境モード。
+4. Firestore の「ルール」タブに `firestore.rules` の中身を貼り付けて「公開」します。
 5. プロジェクトの設定 →「マイアプリ」→ ウェブアプリ（`</>`）を追加し、表示される設定値を控えます。
+
+Storage と料金プランのアップグレードは不要です。画面で勧められても飛ばしてください。
 
 ### 2. 環境変数
 
@@ -32,19 +35,7 @@ cp .env.local.example .env.local
 
 `.env.local` に手順 1-5 の値を貼り付けます。
 
-### 3. セキュリティルールを反映する
-
-`.firebaserc` の `your-firebase-project-id` を自分のプロジェクト ID に書き換えてから実行します。
-
-```bash
-npx firebase login
-```
-
-```bash
-npm run deploy:rules
-```
-
-### 4. 手元で動かす
+### 3. 手元で動かす（任意）
 
 ```bash
 npm install
@@ -54,17 +45,18 @@ npm install
 npm run dev
 ```
 
-http://localhost:3000 を開いて部員登録します。
+### 4. 公開する（Vercel の無料プラン）
 
-### 5. 公開する（Vercel の例）
+1. [Vercel](https://vercel.com/) に GitHub アカウントで登録し、このリポジトリをインポートします。
+2. Environment Variables に `.env.local` と同じ `NEXT_PUBLIC_FIREBASE_*` を登録して Deploy します。
+3. Firebase の Authentication →「設定」→「承認済みドメイン」に Vercel のドメインを追加します（忘れると Google ログインが失敗します）。
 
-1. このフォルダを GitHub リポジトリにプッシュします。
-2. [Vercel](https://vercel.com/) でリポジトリをインポートします。
-3. Environment Variables に `.env.local` と同じ `NEXT_PUBLIC_FIREBASE_*` を登録します（`NEXT_PUBLIC_USE_EMULATORS` は不要）。
-4. デプロイ後、Firebase コンソールの Authentication → 設定 →「承認済みドメイン」に Vercel のドメイン（例：`tanken.vercel.app`）を追加します。これを忘れると Google ログインが失敗します。
-5. URL を部員に共有します。
+### 無料枠について
 
-Firebase App Hosting でも公開できます（Blaze プランが必要です）。
+- Spark プランは上限を超えるとその日は止まるだけで、請求は発生しません。上限は日本時間の夕方ごろリセットされます。
+- 主な上限：保存容量 1 GB、読み込み 1日5万回、書き込み 1日2万回、転送量 月10 GB（変わることがあるので公式の料金ページで確認してください）。
+- アプリは各画面で必要なデータだけを読み、写真は一度見たら端末に保存して再読み込みしないので、部活の規模なら上限まで余裕があります。
+- 写真は長辺1280ピクセル・1枚1 MB未満に縮小して保存し、一覧では小さいサムネイルだけを表示します。
 
 ---
 
@@ -100,8 +92,7 @@ npm run dev
 src/app/login, onboarding    ログイン・初回登録
 src/app/(main)/              ログイン後の画面（ホーム・計画・装備・掲示板・部員・プロフィール）
 src/components/              共通部品（認証・データ同期・通知ベル・編集フォーム）
-src/lib/                     Firebase 初期化、型、データ操作
+src/lib/                     Firebase 初期化、型、データ操作、画面ごとの読み込み（queries.ts）
 firestore.rules              データベースのアクセス制限
-storage.rules                写真のアクセス制限
 artifact/index.html          最初に作った claude.ai 版（参考）
 ```

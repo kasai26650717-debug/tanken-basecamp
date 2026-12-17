@@ -1,7 +1,6 @@
 import {
-  addDoc, arrayUnion, collection, doc, getDocs, increment, runTransaction, setDoc, updateDoc, writeBatch,
+  addDoc, arrayUnion, collection, deleteDoc, doc, getDocs, increment, runTransaction, setDoc, updateDoc, writeBatch,
 } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { fb } from "./firebase";
 import type { Gear, GearDraft, Image, Notice, Participant, Plan, PlanDraft, Profile } from "./types";
 import { idh, who } from "./util";
@@ -35,29 +34,52 @@ export async function saveProfile(uid: string, v: { name: string; grade: string;
 
 /* ---------- images ---------- */
 
-async function shrink(f: File): Promise<Blob> {
-  if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return f;
+const FULL_MAX = 900_000; // characters; a Firestore document holds at most 1 MiB
+
+async function draw(f: File, maxSide: number) {
+  let bmp: ImageBitmap;
   try {
-    const b = await createImageBitmap(f);
-    const s = Math.min(1, 1600 / Math.max(b.width, b.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(b.width * s);
-    c.height = Math.round(b.height * s);
-    c.getContext("2d")!.drawImage(b, 0, 0, c.width, c.height);
-    return await new Promise((r) => c.toBlob((x) => r(x ?? f), "image/jpeg", 0.85));
+    bmp = await createImageBitmap(f);
   } catch {
-    return f;
+    throw Object.assign(new Error("decode"), { code: "image/unsupported" });
   }
+  const s = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(bmp.width * s));
+  c.height = Math.max(1, Math.round(bmp.height * s));
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#fff"; // transparent PNGs become white, not black
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  return c;
 }
 
+/** Shrink a photo to a full-size JPEG that fits in one document, plus a small thumbnail. */
+async function compress(f: File) {
+  let side = 1280, q = 0.8, full = "";
+  for (let i = 0; i < 8; i++) {
+    full = (await draw(f, side)).toDataURL("image/jpeg", q);
+    if (full.length <= FULL_MAX) break;
+    if (q > 0.55) q -= 0.1;
+    else side = Math.round(side * 0.8);
+  }
+  if (full.length > FULL_MAX) throw Object.assign(new Error("too big"), { code: "image/too-big" });
+  const thumb = (await draw(f, 320)).toDataURL("image/jpeg", 0.6);
+  return { full, thumb };
+}
+
+/** Save a photo: the full picture goes to images/{id}; the caller keeps {id, thumb}. */
 export async function uploadImage(file: File, uid: string): Promise<Image> {
-  const blob = await shrink(file);
-  const type = blob.type || "image/jpeg";
-  const ext = type.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
-  const path = `uploads/${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const r = ref(fb().storage, path);
-  await uploadBytes(r, blob, { contentType: type });
-  return { url: await getDownloadURL(r), path };
+  const { full, thumb } = await compress(file);
+  const r = doc(collection(fb().db, "images"));
+  await setDoc(r, { data: full, uid, createdAt: Date.now() });
+  return { id: r.id, thumb };
+}
+
+/** Remove photos you uploaded that are no longer used. Others' photos are left alone. */
+export async function deleteImages(ids: string[]) {
+  for (const id of ids) await deleteDoc(doc(fb().db, "images", id)).catch(() => {});
 }
 
 /* ---------- plans ---------- */
@@ -66,7 +88,7 @@ function cleanPlan(d: PlanDraft): PlanDraft {
   return {
     ...d,
     title: d.title.trim(),
-    participants: d.participants.filter((x) => x.name.trim()).map((x) => ({ ...(x.uid ? { uid: x.uid } : {}), name: x.name.trim(), role: x.role.trim() })),
+    participants: d.participants.filter((x) => x.name.trim()).map((x) => ({ ...(x.uid ? { uid: x.uid, grade: x.grade, campus: x.campus } : {}), name: x.name.trim(), role: x.role.trim() })),
     gear: d.gear.filter((x) => x.name.trim()).map((x) => ({ gearId: x.gearId || "", name: x.name.trim(), qty: Number(x.qty) || 1 })),
     personal: d.personal.map((s) => s.trim()).filter(Boolean),
     sections: d.sections.filter((s) => s.title.trim() || s.body.trim() || s.img).map((s) => ({ ...s, img: s.img ?? null })),
@@ -74,7 +96,8 @@ function cleanPlan(d: PlanDraft): PlanDraft {
 }
 
 export async function savePlan(me: Profile, d: PlanDraft, id?: string) {
-  const data = { ...cleanPlan(d), updatedAt: Date.now() };
+  const clean = cleanPlan(d);
+  const data = { ...clean, gearIds: [...new Set(clean.gear.map((g) => g.gearId).filter(Boolean))], updatedAt: Date.now() };
   if (id) {
     await updateDoc(doc(fb().db, "plans", id), data);
     return id;
@@ -92,7 +115,7 @@ export async function toggleJoin(me: Profile, plan: Plan) {
     if (!s.exists()) throw new Error("not found");
     const list = ((s.data().participants ?? []) as Participant[]);
     const has = list.some((x) => x.uid === me.uid);
-    const next = has ? list.filter((x) => x.uid !== me.uid) : [...list, { uid: me.uid, name: me.name, role: "" }];
+    const next = has ? list.filter((x) => x.uid !== me.uid) : [...list, { uid: me.uid, name: me.name, role: "", grade: me.grade, campus: me.campus }];
     tx.update(r, { participants: next });
     return !has;
   });

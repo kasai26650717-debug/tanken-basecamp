@@ -2,16 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { savePlan, uploadImage } from "@/lib/actions";
+import { deleteImages, savePlan, uploadImage } from "@/lib/actions";
+import { useAllGear, useMembers, usePlan } from "@/lib/queries";
 import {
   blankPlan, PERSONAL_BASE, PERSONAL_EXTRA, PLAN_FIELDS, PLAN_STATUS, PLAN_TYPES, SECTION_TEMPLATES,
   type Plan, type PlanDraft, type Profile,
 } from "@/lib/types";
 import { errMsg } from "@/lib/util";
 import { useAuth } from "./AuthProvider";
-import { useData } from "./DataProvider";
 import { useToast } from "./Toast";
-import { Loading } from "./ui";
+import { Loading, Photo } from "./ui";
 
 function draftFrom(p: Plan): PlanDraft {
   const d = blankPlan();
@@ -22,10 +22,9 @@ function draftFrom(p: Plan): PlanDraft {
 /** `id`: edit that plan. `from`: start a new plan as a copy of that one. Neither: a blank plan. */
 export default function PlanEditor({ id, from }: { id?: string; from?: string | null }) {
   const { profile } = useAuth();
-  const { plans, loaded } = useData();
-  const srcId = id ?? from;
-  if (!profile || (srcId && !loaded.plans)) return <Loading />;
-  const src = srcId ? plans.find((x) => x.id === srcId) : undefined;
+  const srcId = id ?? from ?? null;
+  const { data: src } = usePlan(srcId);
+  if (!profile || (srcId && src === undefined)) return <Loading />;
   let initial = blankPlan(profile);
   if (src) {
     initial = draftFrom(src);
@@ -39,7 +38,9 @@ export default function PlanEditor({ id, from }: { id?: string; from?: string | 
 }
 
 function PlanForm({ id, initial, profile }: { id?: string; initial: PlanDraft; profile: Profile }) {
-  const { gear, members } = useData();
+  const gear = useAllGear().data ?? [];
+  const members = useMembers().data ?? [];
+  const [added, setAdded] = useState<string[]>([]); // photos uploaded in this edit
   const router = useRouter();
   const toast = useToast();
   const [d, setD] = useState<PlanDraft>(initial);
@@ -68,6 +69,10 @@ function PlanForm({ id, initial, profile }: { id?: string; initial: PlanDraft; p
     setBusy(true);
     try {
       const newId = await savePlan(profile, d, id);
+      const kept = new Set(d.sections.map((s) => s.img?.id).filter(Boolean));
+      // A copied plan shares the original's photos, so only an edited plan gives up its own.
+      const dropped = [...(id ? initial.sections.map((s) => s.img?.id) : []), ...added].filter((x): x is string => !!x && !kept.has(x));
+      deleteImages(dropped);
       toast("保存しました");
       router.replace(`/plans/${newId}`);
     } catch (err) {
@@ -81,6 +86,7 @@ function PlanForm({ id, initial, profile }: { id?: string; initial: PlanDraft; p
     setUploading(i);
     try {
       const img = await uploadImage(f, profile.uid);
+      setAdded((a) => [...a, img.id]);
       setD((cur) => {
         const s = [...cur.sections];
         s[i] = { ...s[i], img };
@@ -122,7 +128,7 @@ function PlanForm({ id, initial, profile }: { id?: string; initial: PlanDraft; p
           <div className="er" key={i}>
             <select className="gs" aria-label="部員から選ぶ" value={x.uid ?? ""} onChange={(e) => {
               const m = members.find((mm) => mm.uid === e.target.value);
-              setRow("participants", i, m ? { uid: m.uid, name: m.name } : { uid: undefined });
+              setRow("participants", i, m ? { uid: m.uid, name: m.name, grade: m.grade, campus: m.campus } : { uid: undefined, grade: undefined, campus: undefined });
             }}>
               <option value="">部員から選ぶ…（部外者は右に入力）</option>
               {members.map((m) => <option key={m.uid} value={m.uid}>{m.name}（{m.grade}・{m.campus}）</option>)}
@@ -185,8 +191,7 @@ function PlanForm({ id, initial, profile }: { id?: string; initial: PlanDraft; p
             <textarea aria-label="内容" value={s.body} onChange={(e) => setRow("sections", i, { body: e.target.value })} />
             {s.img ? (
               <div className="ph"><figure>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.img.url} alt="" />
+                <Photo img={s.img} alt="" full={false} />
                 <button type="button" className="btn sm" onClick={() => setRow("sections", i, { img: null })}>画像を外す</button>
               </figure></div>
             ) : (

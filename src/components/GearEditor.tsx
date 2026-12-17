@@ -2,20 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { saveGear, uploadImage } from "@/lib/actions";
+import { deleteImages, saveGear, uploadImage } from "@/lib/actions";
+import { useGear } from "@/lib/queries";
 import { blankGear, GEAR_CATS, GEAR_FIELDS, GEAR_STATUS, type GearDraft, type Profile } from "@/lib/types";
 import { errMsg } from "@/lib/util";
 import { useAuth } from "./AuthProvider";
-import { useData } from "./DataProvider";
 import { useToast } from "./Toast";
-import { Loading } from "./ui";
+import { Loading, Photo } from "./ui";
 
 export default function GearEditor({ id }: { id?: string }) {
   const { profile } = useAuth();
-  const { gear, loaded } = useData();
-  if (!profile || (id && !loaded.gear)) return <Loading />;
+  const { data: src } = useGear(id ?? null);
+  if (!profile || (id && src === undefined)) return <Loading />;
   const initial = blankGear();
-  const src = id ? gear.find((g) => g.id === id) : undefined;
   if (src) for (const k of GEAR_FIELDS) if (src[k] !== undefined) (initial as Record<string, unknown>)[k] = structuredClone(src[k]);
   return <GearForm key={id ?? "new"} id={id} initial={initial} profile={profile} />;
 }
@@ -26,6 +25,7 @@ function GearForm({ id, initial, profile }: { id?: string; initial: GearDraft; p
   const [d, setD] = useState<GearDraft>(initial);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState("");
+  const [added, setAdded] = useState<string[]>([]); // photos uploaded in this edit
   const set = (patch: Partial<GearDraft>) => setD({ ...d, ...patch });
 
   const addPhotos = async (files: FileList | null) => {
@@ -36,6 +36,7 @@ function GearForm({ id, initial, profile }: { id?: string; initial: GearDraft; p
       try {
         const img = await uploadImage(list[i], profile.uid);
         setD((cur) => ({ ...cur, photos: [...cur.photos, img] }));
+        setAdded((a) => [...a, img.id]);
       } catch (e) {
         toast(errMsg(e));
       }
@@ -49,6 +50,8 @@ function GearForm({ id, initial, profile }: { id?: string; initial: GearDraft; p
     setBusy(true);
     try {
       const newId = await saveGear(d, id);
+      const kept = new Set(d.photos.map((p) => p.id));
+      deleteImages([...initial.photos.map((p) => p.id), ...added].filter((x) => !kept.has(x)));
       toast("保存しました");
       router.replace(`/gear/${newId}`);
     } catch (err) {
@@ -85,9 +88,8 @@ function GearForm({ id, initial, profile }: { id?: string; initial: GearDraft; p
         <legend>写真</legend>
         <div className="ph">
           {d.photos.map((ph, i) => (
-            <figure key={ph.path}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ph.url} alt="" />
+            <figure key={ph.id}>
+              <Photo img={ph} alt="" full={false} />
               <button type="button" className="btn sm" onClick={() => set({ photos: d.photos.filter((_, j) => j !== i) })}>外す</button>
             </figure>
           ))}

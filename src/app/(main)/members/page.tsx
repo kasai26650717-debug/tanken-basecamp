@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { useData } from "@/components/DataProvider";
-import { Empty, Loading } from "@/components/ui";
+import { Empty, LoadError, Loading } from "@/components/ui";
+import { useAllPlans, useMembers } from "@/lib/queries";
 import { CAMPUSES, GRADES } from "@/lib/types";
 import { fday } from "@/lib/util";
 
 export default function MembersPage() {
-  const { members, loaded, plans } = useData();
+  const { data, error } = useMembers();
+  const members = data ?? [];
+  const plans = useAllPlans().data ?? [];
   const { profile } = useAuth();
   const [campus, setCampus] = useState("");
   const list = members
@@ -29,7 +31,8 @@ export default function MembersPage() {
           {CAMPUSES.map((c) => <option key={c}>{c}</option>)}
         </select>
       </div>
-      {!loaded.members ? <Loading /> : list.length === 0 ? <Empty>該当する部員はいません。</Empty> : (
+      <LoadError code={error} />
+      {!data ? <Loading /> : list.length === 0 ? <Empty>該当する部員はいません。</Empty> : (
         <table>
           <thead><tr><th>名前</th><th>学年</th><th>キャンパス</th><th className="hide-sm">参加した活動</th><th className="hide-sm">登録日</th></tr></thead>
           <tbody>

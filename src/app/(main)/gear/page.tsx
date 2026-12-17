@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useData } from "@/components/DataProvider";
-import { Empty, GearBadges, Loading } from "@/components/ui";
+import { Empty, GearBadges, LoadError, Loading, Photo } from "@/components/ui";
+import { useAllGear } from "@/lib/queries";
 import { GEAR_CATS, GEAR_STATUS } from "@/lib/types";
 
 export default function GearPage() {
-  const { gear, loaded } = useData();
+  const { data, error } = useAllGear();
+  const gear = data ?? [];
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const [st, setSt] = useState("");
@@ -34,7 +35,8 @@ export default function GearPage() {
           {GEAR_STATUS.map((s) => <option key={s}>{s}</option>)}
         </select>
       </div>
-      {!loaded.gear ? <Loading /> : gear.length === 0 ? (
+      <LoadError code={error} />
+      {!data ? <Loading /> : gear.length === 0 ? (
         <Empty>まだ装備が登録されていません。<br /><br /><Link className="btn pri" href="/gear/new">最初の装備を登録</Link></Empty>
       ) : groups.length === 0 ? <Empty>該当する装備はありません。</Empty> : groups.map(([k, a]) => (
         <section key={k}>
@@ -44,8 +46,7 @@ export default function GearPage() {
               <Link className="card" key={g.id} href={`/gear/${g.id}`}>
                 <div className="thumb">
                   {g.photos?.[0]
-                    // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={g.photos[0].url} alt="" loading="lazy" />
+                    ? <Photo img={g.photos[0]} alt="" full={false} />
                     : <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d="M6 8h12l-1 12H7z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>}
                 </div>
                 <GearBadges g={g} />

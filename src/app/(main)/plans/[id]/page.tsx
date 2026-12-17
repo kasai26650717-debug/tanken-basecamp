@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { useData } from "@/components/DataProvider";
 import { useToast } from "@/components/Toast";
-import { Empty, GChip, Linkify, Loading, StChip } from "@/components/ui";
+import { Empty, GChip, Linkify, LoadError, Loading, Photo, StChip } from "@/components/ui";
 import { lendPlanGear, reportReturn, toggleJoin } from "@/lib/actions";
 import { fb } from "@/lib/firebase";
+import { useGearByIds, usePlan } from "@/lib/queries";
 import { errMsg, fday, fdt, lsGet, lsSet, overdue, planText, range } from "@/lib/util";
 
 export default function PlanPage() {
@@ -18,15 +18,17 @@ export default function PlanPage() {
 }
 
 function PlanDetail({ id }: { id: string }) {
-  const { plans, gear, members, loaded } = useData();
+  const { data: p, error } = usePlan(id);
+  const { data: gearData } = useGearByIds(p?.gear?.map((r) => r.gearId) ?? []);
+  const gear = gearData ?? [];
   const { profile } = useAuth();
   const toast = useToast();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [checked, setChecked] = useState<string[]>(() => lsGet(`tk-ck-${id}`, []));
-  const p = plans.find((x) => x.id === id);
 
-  if (!p) return loaded.plans
+  if (error) return <LoadError code={error} />;
+  if (!p) return p === null
     ? <Empty>この計画は見つかりません（削除された可能性があります）。<br /><br /><Link className="btn" href="/plans">計画一覧へ</Link></Empty>
     : <Loading />;
 
@@ -44,7 +46,6 @@ function PlanDetail({ id }: { id: string }) {
   const joined = parts.some((x) => x.uid === profile?.uid);
   const linked = p.gear.some((r) => gear.some((g) => g.id === r.gearId));
   const rep = p.report?.returnedAt;
-  const member = (uid?: string) => members.find((m) => m.uid === uid);
 
   const toggleCheck = (t: string, on: boolean) => {
     const next = on ? [...checked, t] : checked.filter((x) => x !== t);
@@ -80,8 +81,7 @@ function PlanDetail({ id }: { id: string }) {
             <section className="sec" key={i}>
               <h3>{s.title || "項目"}</h3>
               {s.body && <div className="pw"><Linkify text={s.body} /></div>}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {s.img && <img src={s.img.url} alt={`${s.title}の画像`} loading="lazy" />}
+              {s.img && <Photo img={s.img} alt={`${s.title}の画像`} />}
             </section>
           )) : <Empty>地図・リスク・緊急連絡体制などの項目は「編集」から追加できます。</Empty>}
         </div>
@@ -108,8 +108,7 @@ function PlanDetail({ id }: { id: string }) {
             <h3>参加者 <span className="meta">{parts.length}名</span></h3>
             <ul className="plain kv">
               {parts.length ? parts.map((x, i) => {
-                const m = member(x.uid);
-                return <li key={i}><span>{x.name}{m && <span className="meta">（{m.grade}・{m.campus}）</span>}</span><span className="meta">{x.role}</span></li>;
+                return <li key={i}><span>{x.name}{x.grade && <span className="meta">（{x.grade}・{x.campus}）</span>}</span><span className="meta">{x.role}</span></li>;
               }) : <li className="note">まだいません</li>}
             </ul>
             {profile && (

@@ -57,6 +57,19 @@ service cloud.firestore {
       }
     }
 
+    // Photos, stored here instead of Cloud Storage so the free plan is enough.
+    // Each is a compressed JPEG of up to ~0.9 MB; nobody can alter one, and only
+    // the person who uploaded it can delete it.
+    match /images/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.uid == me()
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 950000
+        && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+      allow update: if false;
+      allow delete: if isMember() && resource.data.uid == me();
+    }
+
     // In-app notifications: a shared feed. You can only post as yourself,
     // and nobody can edit or remove a notification afterwards.
     match /notifications/{id} {

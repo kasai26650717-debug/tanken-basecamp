@@ -5,25 +5,26 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { useData } from "@/components/DataProvider";
 import { useToast } from "@/components/Toast";
-import { Empty, GearBadges, Linkify, Loading } from "@/components/ui";
+import { Empty, GearBadges, Linkify, LoadError, Loading, Photo } from "@/components/ui";
 import { addGearLog, removeGearLog } from "@/lib/actions";
 import { fb } from "@/lib/firebase";
+import { useGear, usePlansUsingGear } from "@/lib/queries";
 import { errMsg, fday, inspDue, isPast, today } from "@/lib/util";
 
 export default function GearDetail() {
   const { id } = useParams<{ id: string }>();
-  const { gear, plans, loaded } = useData();
+  const { data: g, error } = useGear(id);
+  const { data: usedBy } = usePlansUsingGear(id);
   const { profile } = useAuth();
   const toast = useToast();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [logDate, setLogDate] = useState(today());
   const [logText, setLogText] = useState("");
-  const g = gear.find((x) => x.id === id);
 
-  if (!g) return loaded.gear
+  if (error) return <LoadError code={error} />;
+  if (!g) return g === null
     ? <Empty>この装備は見つかりません。<br /><br /><Link className="btn" href="/gear">装備一覧へ</Link></Empty>
     : <Loading />;
 
@@ -37,7 +38,7 @@ export default function GearDetail() {
     }
     setBusy(false);
   };
-  const used = plans.filter((p) => p.gear?.some((r) => r.gearId === g.id) && !isPast(p));
+  const used = (usedBy ?? []).filter((p) => !isPast(p));
   const log = [...(g.log ?? [])].sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
 
   return (
@@ -48,8 +49,7 @@ export default function GearDetail() {
           {g.photos?.length ? (
             <>
               <div className="gal" tabIndex={0} aria-label="写真">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {g.photos.map((ph, i) => <img key={i} src={ph.url} alt={`${g.name}の写真 ${i + 1}`} />)}
+                {g.photos.map((ph, i) => <Photo key={ph.id} img={ph} alt={`${g.name}の写真 ${i + 1}`} />)}
               </div>
               {g.photos.length > 1 && <p className="note">横にスクロールして {g.photos.length} 枚の写真を見られます</p>}
             </>

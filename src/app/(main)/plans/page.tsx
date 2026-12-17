@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useData } from "@/components/DataProvider";
-import { Empty, Loading, PlanCard } from "@/components/ui";
+import { Empty, LoadError, Loading, PlanCard } from "@/components/ui";
+import { useAllPlans } from "@/lib/queries";
 import { PLAN_STATUS, PLAN_TYPES } from "@/lib/types";
 import { isPast } from "@/lib/util";
 
 export default function PlansPage() {
-  const { plans, loaded } = useData();
+  const { data, error } = useAllPlans();
+  const plans = data ?? [];
   const [q, setQ] = useState("");
   const [st, setSt] = useState("");
   const [ty, setTy] = useState("");
@@ -36,7 +37,8 @@ export default function PlansPage() {
           {PLAN_TYPES.map((s) => <option key={s}>{s}</option>)}
         </select>
       </div>
-      {!loaded.plans ? <Loading /> : plans.length === 0 ? (
+      <LoadError code={error} />
+      {!data ? <Loading /> : plans.length === 0 ? (
         <Empty>まだ計画がありません。<br /><br /><Link className="btn pri" href="/plans/new">最初の計画を作る</Link></Empty>
       ) : L.length === 0 ? <Empty>該当する計画はありません。</Empty> : (
         <>

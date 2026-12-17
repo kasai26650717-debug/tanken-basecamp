@@ -1,27 +1,23 @@
 "use client";
 
-import { collection, limit, onSnapshot, orderBy, query } from "firebase/firestore";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { useData } from "@/components/DataProvider";
 import { useToast } from "@/components/Toast";
-import { Empty, Linkify, Loading } from "@/components/ui";
-import { deletePost, deleteThread, replyThread, uploadImage } from "@/lib/actions";
-import { fb } from "@/lib/firebase";
-import { DEFAULT_NAME, type Post } from "@/lib/types";
+import { Empty, Linkify, LoadError, Loading, Photo } from "@/components/ui";
+import { deleteImages, deletePost, deleteThread, replyThread, uploadImage } from "@/lib/actions";
+import { usePosts, useThread } from "@/lib/queries";
+import { DEFAULT_NAME } from "@/lib/types";
 import { ago, errMsg, f2ch, lsGet, lsSet } from "@/lib/util";
 
 const MAX = 1000;
 
 export default function ThreadPage() {
   const { id } = useParams<{ id: string }>();
-  const { threads, loaded } = useData();
   const { profile } = useAuth();
   const toast = useToast();
   const router = useRouter();
-  const [posts, setPosts] = useState<Post[] | null>(null);
   const [hl, setHl] = useState(0);
   // Rendered only in the browser (the Shell waits for sign-in), so localStorage is safe here.
   const [name, setName] = useState(() => lsGet("tk-name", ""));
@@ -30,15 +26,8 @@ export default function ThreadPage() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const t = threads.find((x) => x.id === id);
-
-  useEffect(() => {
-    const q = query(collection(fb().db, "threads", id, "posts"), orderBy("at"), limit(MAX));
-    return onSnapshot(q, (s) => setPosts(s.docs.map((d) => ({ ...(d.data() as Post), id: d.id }))), (e) => {
-      console.error(e);
-      setPosts([]);
-    });
-  }, [id]);
+  const { data: t, error } = useThread(id);
+  const { data: posts } = usePosts(id);
 
   const jump = (n: number) => {
     const el = document.getElementById(`r${n}`);
@@ -66,7 +55,8 @@ export default function ThreadPage() {
     setBusy(false);
   };
 
-  if (!t && loaded.threads) return <Empty>このスレッドは見つかりません（削除された可能性があります）。<br /><br /><Link className="btn" href="/board">掲示板へ</Link></Empty>;
+  if (error) return <LoadError code={error} />;
+  if (t === null) return <Empty>このスレッドは見つかりません（削除された可能性があります）。<br /><br /><Link className="btn" href="/board">掲示板へ</Link></Empty>;
   if (!t || !posts) return <Loading />;
 
   const full = posts.length >= MAX;
@@ -84,6 +74,7 @@ export default function ThreadPage() {
             setBusy(true);
             try {
               await deleteThread(id);
+              deleteImages(posts.filter((p) => p.uid === profile?.uid && p.img).map((p) => p.img!.id));
               toast("スレッドを削除しました");
               router.replace("/board");
             } catch (err) {
@@ -103,14 +94,13 @@ export default function ThreadPage() {
               <span>{f2ch(p.at)}</span>
               <span>ID:{p.idh}</span>
               {p.uid === profile?.uid && !p.deleted && (
-                <button className="btn sm ghost" onClick={() => confirm("この書き込みを削除しますか？「あぼーん」と表示されます。") && deletePost(id, p.id).catch((e) => toast(errMsg(e)))}>削除</button>
+                <button className="btn sm ghost" onClick={() => confirm("この書き込みを削除しますか？「あぼーん」と表示されます。") && deletePost(id, p.id).then(() => p.img && deleteImages([p.img.id]), (e) => toast(errMsg(e)))}>削除</button>
               )}
             </div>
             {p.deleted ? <div className="pw abon">あぼーん</div> : (
               <>
                 <div className="pw"><Linkify text={p.body} onAnchor={jump} /></div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.img && <img className="pimg" src={p.img.url} alt="添付画像" loading="lazy" style={{ maxHeight: 360 }} />}
+                {p.img && <Photo img={p.img} className="pimg" alt="添付画像" style={{ maxHeight: 360 }} />}
               </>
             )}
           </article>

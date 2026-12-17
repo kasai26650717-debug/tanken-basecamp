@@ -4,15 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import { useData } from "@/components/DataProvider";
 import { useToast } from "@/components/Toast";
-import { Empty, Loading } from "@/components/ui";
+import { Empty, LoadError, Loading } from "@/components/ui";
+import { useThreads } from "@/lib/queries";
 import { createThread, uploadImage } from "@/lib/actions";
 import { DEFAULT_NAME } from "@/lib/types";
 import { ago, errMsg, lsGet, lsSet } from "@/lib/util";
 
 export default function BoardPage() {
-  const { threads, loaded } = useData();
+  const { data, error } = useThreads(100);
+  const threads = data ?? [];
   const { profile } = useAuth();
   const toast = useToast();
   const router = useRouter();
@@ -50,7 +51,8 @@ export default function BoardPage() {
       <div className="bar">
         <input id="b-q" type="search" placeholder="スレッドを検索" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: "1 1 240px" }} />
       </div>
-      {!loaded.threads ? <Loading /> : L.length ? L.map((t, i) => (
+      <LoadError code={error} />
+      {!data ? <Loading /> : L.length ? L.map((t, i) => (
         <Link className="th" key={t.id} href={`/board/${t.id}`}>
           <span className="n">{i + 1}:</span>
           <span className="t">{t.title} <b>({t.count || 1})</b></span>

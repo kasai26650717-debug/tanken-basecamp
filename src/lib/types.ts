@@ -16,9 +16,14 @@ export type Profile = {
   lastReadAt?: number;
 };
 
-export type Image = { url: string; path: string };
+/**
+ * A photo stored in Firestore (no Cloud Storage, so the free plan is enough).
+ * `thumb` is a small JPEG data URL kept inline for lists; the full-size
+ * picture lives in images/{id} and is loaded only when it is shown.
+ */
+export type Image = { id: string; thumb: string };
 
-export type Participant = { uid?: string; name: string; role: string };
+export type Participant = { uid?: string; name: string; role: string; grade?: string; campus?: string };
 export type PlanGear = { gearId: string; name: string; qty: number };
 export type Section = { title: string; body: string; img?: Image | null };
 
@@ -38,6 +43,7 @@ export type Plan = {
   personal: string[];
   sections: Section[];
   report?: { returnedAt: string; by: string } | null;
+  gearIds?: string[]; // ids from `gear`, so a gear page can find the plans that use it
   createdBy?: string;
   createdAt?: number;
   updatedAt?: number;
@@ -96,7 +102,7 @@ export const GEAR_FIELDS = [
   "purchasedAt", "inspectedAt", "nextInspect", "notes", "photos",
 ] as const;
 
-export type PlanDraft = Omit<Plan, "id" | "report" | "createdBy" | "createdAt" | "updatedAt">;
+export type PlanDraft = Omit<Plan, "id" | "report" | "gearIds" | "createdBy" | "createdAt" | "updatedAt">;
 export type GearDraft = Omit<Gear, "id" | "log" | "createdAt" | "updatedAt">;
 
 export function blankPlan(p?: Profile | null): PlanDraft {

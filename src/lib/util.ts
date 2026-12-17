@@ -122,6 +122,9 @@ export function errMsg(e: unknown) {
     "auth/popup-closed-by-user": "ログインがキャンセルされました",
     "permission-denied": "権限がありません。部員登録が済んでいるか確認してください",
     unavailable: "サーバーに接続できません。通信状況を確認してください",
+    "resource-exhausted": "今日の無料利用枠を使い切りました。明日（日本時間の夕方）以降にもう一度お試しください",
+    "image/unsupported": "この形式の画像は読み込めません。JPEG か PNG で選んでください",
+    "image/too-big": "画像が大きすぎて保存できませんでした",
   };
   return map[code] ?? "エラーが発生しました。もう一度お試しください";
 }
